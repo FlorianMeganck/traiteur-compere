@@ -1,1 +1,1 @@
-export { default } from "../menus-fetes/page";
+export { default, metadata } from "../menus-fetes/page";

@@ -89,6 +89,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "15.00",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "15.00",
@@ -105,6 +106,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "21.00",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "21.00",
@@ -121,6 +123,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "22.50",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "22.50",
@@ -137,6 +140,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "29.50",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "29.50",
@@ -153,6 +157,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "18.00",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "18.00",
@@ -176,6 +181,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "16.00",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "16.00",
@@ -192,6 +198,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "18.00",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "18.00",
@@ -208,6 +215,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "20.00",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "20.00",
@@ -224,6 +232,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "22.00",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "22.00",
@@ -240,6 +249,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "23.00",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "23.00",
@@ -285,12 +295,36 @@ export default function StructuredData() {
                 {
                   "@type": "MenuItem",
                   "name": "Zakouskis & Bouchées Apéritives",
-                  "description": "Créations terre et mer, arancini, mini burgers Black Angus, Saint-Jacques snackées."
+                  "description": "Créations terre et mer, arancini, mini burgers Black Angus, Saint-Jacques snackées.",
+                  "offers": {
+                    "@type": "Offer",
+                    "price": "2.00",
+                    "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
+                    "priceSpecification": {
+                      "@type": "UnitPriceSpecification",
+                      "price": "2.00",
+                      "priceCurrency": "EUR",
+                      "unitText": "par pièce HTVA (dès 2,00€)"
+                    }
+                  }
                 },
                 {
                   "@type": "MenuItem",
                   "name": "Pains Garnis & Pains Festifs",
-                  "description": "Pains surprises, pains garnis artisanaux et wraps gourmands."
+                  "description": "Pains surprises, pains garnis artisanaux et wraps gourmands.",
+                  "offers": {
+                    "@type": "Offer",
+                    "price": "2.20",
+                    "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
+                    "priceSpecification": {
+                      "@type": "UnitPriceSpecification",
+                      "price": "2.20",
+                      "priceCurrency": "EUR",
+                      "unitText": "par pièce HTVA (dès 2,20€)"
+                    }
+                  }
                 }
               ]
             },
@@ -307,6 +341,7 @@ export default function StructuredData() {
                     "@type": "Offer",
                     "price": "11.50",
                     "priceCurrency": "EUR",
+                    "availability": "https://schema.org/InStock",
                     "priceSpecification": {
                       "@type": "UnitPriceSpecification",
                       "price": "11.50",
@@ -486,9 +521,9 @@ export default function StructuredData() {
           {
             "@type": "WebPage",
             "@id": "https://www.traiteur-compere.be/menus-fetes",
-            "name": "Menus de Fêtes 2026 | Traiteur Compère",
+            "name": "Menus de Fêtes 2026 (Noël & Nouvel An) — Traiteur Compère | Liège & Saint-Georges-sur-Meuse",
             "url": "https://www.traiteur-compere.be/menus-fetes",
-            "description": "Découvrez nos menus de réveillon, formules festives et compositions à la carte pour Noël et Nouvel An à Liège."
+            "description": "Menus de Noël & Réveillon 2026 faits maison à Saint-Georges-sur-Meuse. Retrait ou livraison en Hesbaye (Verlaine, Waremme, Amay, Ans, Liège). Commande en ligne."
           },
           {
             "@type": "WebPage",
