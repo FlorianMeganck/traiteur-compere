@@ -55,6 +55,18 @@ h6 {
   font-family: var(--font-serif);
 }
 
+/* Accessibilité clavier : anneau de focus doré net sur tous les éléments interactifs */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[role="switch"]:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: 2px;
+}
+
 @media print {
   /* Masquer header, navbar, footer, aside et boutons d'action */
   header,

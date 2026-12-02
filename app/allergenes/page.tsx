@@ -230,7 +230,7 @@ function AllergenesContent() {
     };
 
     return (
-        <main className="min-h-screen pt-40 md:pt-48 pb-20 bg-[radial-gradient(circle_at_top_left,_var(--tw-gradient-stops))] from-white via-neutral-50 to-neutral-100 relative">
+        <main className="min-h-screen pt-44 md:pt-48 pb-20 bg-[radial-gradient(circle_at_top_left,_var(--tw-gradient-stops))] from-white via-neutral-50 to-neutral-100 relative overflow-x-hidden">
             <div className="max-w-4xl mx-auto px-6 relative z-10">
 
                 {/* En-tête de page */}
@@ -266,22 +266,27 @@ function AllergenesContent() {
 
                 {/* Accordéons des Menus (Système simple, fluide et sans saut de scroll) */}
                 <div className="space-y-4">
-                    {allergenMatrix.map((category) => (
-                        <div key={category.id} id={`section-${category.id}`} className="bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm">
+                    {allergenMatrix.map((category) => {
+                        const isOpen = openSection === category.id;
+                        return (
+                        <div key={category.id} id={`section-${category.id}`} className="scroll-mt-40 md:scroll-mt-44 bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm">
                             <button
                                 type="button"
                                 onClick={() => toggleSection(category.id)}
-                                className="w-full px-6 py-5 flex items-center justify-between bg-white hover:bg-neutral-50 transition-colors"
+                                aria-expanded={isOpen}
+                                aria-controls={`panel-${category.id}`}
+                                className="w-full px-6 py-5 flex items-center justify-between bg-white hover:bg-neutral-50 transition-colors cursor-pointer text-left"
                             >
                                 <h2 className="text-xl font-serif font-bold text-neutral-800">{category.title}</h2>
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center bg-neutral-100 transition-transform duration-300 ${openSection === category.id ? "rotate-180 bg-[#D4AF37]/20 text-[#D4AF37]" : ""}`}>
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-neutral-100 transition-transform duration-300 ${isOpen ? "rotate-180 bg-[#D4AF37]/20 text-[#927116]" : ""}`}>
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                                 </div>
                             </button>
 
                             <AnimatePresence>
-                                {openSection === category.id && (
+                                {isOpen && (
                                     <motion.div
+                                        id={`panel-${category.id}`}
                                         initial={{ height: 0, opacity: 0 }}
                                         animate={{ height: "auto", opacity: 1 }}
                                         exit={{ height: 0, opacity: 0 }}
@@ -322,7 +327,8 @@ function AllergenesContent() {
                                 )}
                             </AnimatePresence>
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 {/* MENTION LÉGALE OBLIGATOIRE EN BAS */}
@@ -358,7 +364,7 @@ function AllergenesContent() {
                                 }
                             }, 200);
                         }}
-                        className="inline-block bg-[#D4AF37] text-white px-8 py-3 rounded-full font-bold uppercase tracking-widest text-sm hover:bg-black transition-colors shadow-md"
+                        className="inline-block bg-[#D4AF37] text-black px-8 py-3 rounded-full font-bold uppercase tracking-widest text-sm hover:bg-black hover:text-white transition-colors shadow-md cursor-pointer"
                     >
                         Fermer cette page
                     </button>

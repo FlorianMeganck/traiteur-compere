@@ -76,7 +76,7 @@ export default function ServicesPage() {
     };
 
     return (
-        <main className="bg-[#FAF8F5] text-[#1A1A1A] font-sans selection:bg-[#D4AF37] selection:text-white pt-40 md:pt-48 overflow-hidden">
+        <main className="bg-[#FAF8F5] text-[#1A1A1A] font-sans selection:bg-[#D4AF37] selection:text-white pt-44 md:pt-48 overflow-x-hidden">
             {/* ============================================================== */}
             {/* 1. HERO SOBRE & 3 ANCRES DISCRÈTES                             */}
             {/* ============================================================== */}
@@ -135,13 +135,13 @@ export default function ServicesPage() {
             <section
                 id="receptions"
                 aria-labelledby="heading-receptions"
-                className="scroll-mt-28 bg-white py-20 md:py-28 px-6 relative"
+                className="scroll-mt-40 md:scroll-mt-44 bg-white py-20 md:py-28 px-6 relative"
             >
                 {/* Ancres secondaires de compatibilité SEO & maillage existant */}
-                <span id="pole-receptions" className="scroll-mt-28" aria-hidden="true" />
-                <span id="mariages" className="scroll-mt-28" aria-hidden="true" />
-                <span id="entreprises" className="scroll-mt-28" aria-hidden="true" />
-                <span id="particuliers" className="scroll-mt-28" aria-hidden="true" />
+                <span id="pole-receptions" className="scroll-mt-40 md:scroll-mt-44" aria-hidden="true" />
+                <span id="mariages" className="scroll-mt-40 md:scroll-mt-44" aria-hidden="true" />
+                <span id="entreprises" className="scroll-mt-40 md:scroll-mt-44" aria-hidden="true" />
+                <span id="particuliers" className="scroll-mt-40 md:scroll-mt-44" aria-hidden="true" />
 
                 <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
                     {/* Visuel éditorial */}
@@ -285,9 +285,9 @@ export default function ServicesPage() {
             <section
                 id="brasseur"
                 aria-labelledby="heading-brasseur"
-                className="scroll-mt-28 bg-[#FAF8F5] py-20 md:py-28 px-6 relative overflow-hidden"
+                className="scroll-mt-40 md:scroll-mt-44 bg-[#FAF8F5] py-20 md:py-28 px-6 relative overflow-hidden"
             >
-                <span id="pole-bar-boissons" className="scroll-mt-28" aria-hidden="true" />
+                <span id="pole-bar-boissons" className="scroll-mt-40 md:scroll-mt-44" aria-hidden="true" />
                 {/* Légère lueur champagne en arrière-plan */}
                 <div
                     className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_25%_50%,_rgba(212,175,55,0.08)_0%,_transparent_65%)]"
@@ -412,11 +412,11 @@ export default function ServicesPage() {
             <section
                 id="materiel"
                 aria-labelledby="heading-materiel"
-                className="scroll-mt-28 bg-white py-20 md:py-28 px-6 relative"
+                className="scroll-mt-40 md:scroll-mt-44 bg-white py-20 md:py-28 px-6 relative"
             >
                 <span
                     id="pole-logistique-confort"
-                    className="scroll-mt-28"
+                    className="scroll-mt-40 md:scroll-mt-44"
                     aria-hidden="true"
                 />
 
@@ -610,7 +610,7 @@ export default function ServicesPage() {
             <section
                 id="faq"
                 aria-labelledby="heading-faq"
-                className="scroll-mt-28 bg-white py-20 md:py-24 px-6 border-t border-[#E8E2D5]/70"
+                className="scroll-mt-40 md:scroll-mt-44 bg-white py-20 md:py-24 px-6 border-t border-[#E8E2D5]/70"
             >
                 <div className="max-w-4xl mx-auto">
                     <div className="text-center mb-12">

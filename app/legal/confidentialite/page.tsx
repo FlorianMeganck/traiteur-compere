@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function Confidentialite() {
     return (
-        <main className="min-h-screen pt-40 md:pt-48 pb-20 bg-white">
+        <main className="min-h-screen pt-44 md:pt-48 pb-20 bg-white overflow-x-hidden">
             <div className="max-w-3xl mx-auto px-6">
                 <header className="mb-12 text-center">
                     <h1 className="text-4xl font-serif text-black mb-4">Politique de Confidentialité & Protection des Données</h1>
@@ -47,7 +47,7 @@ export default function Confidentialite() {
                         <h2 className="text-2xl font-serif text-black mb-3">1. Responsable du Traitement</h2>
                         <p>
                             Le responsable du traitement des données est Traiteur Compère, représenté par Monsieur Jean-Paul Compère. <br />
-                            Pour toute question : <a href="mailto:contact@traiteur-compere.be" className="text-[#D4AF37] hover:underline">contact@traiteur-compere.be</a> <br />
+                            Pour toute question : <a href="mailto:contact@traiteur-compere.be" className="text-[#927116] hover:underline">contact@traiteur-compere.be</a> <br />
                             Adresse administrative : Région de Liège, Belgique.
                         </p>
                     </section>
@@ -88,7 +88,7 @@ export default function Confidentialite() {
                     <section>
                         <h2 className="text-2xl font-serif text-black mb-3">6. Vos Droits</h2>
                         <p>
-                            Vous disposez d&apos;un droit d&apos;accès, de rectification, d&apos;effacement (« droit à l&apos;oubli ») et de portabilité de vos données. Pour exercer ce droit, envoyez simplement un e-mail à <a href="mailto:contact@traiteur-compere.be" className="text-[#D4AF37] hover:underline">contact@traiteur-compere.be</a>.
+                            Vous disposez d&apos;un droit d&apos;accès, de rectification, d&apos;effacement (« droit à l&apos;oubli ») et de portabilité de vos données. Pour exercer ce droit, envoyez simplement un e-mail à <a href="mailto:contact@traiteur-compere.be" className="text-[#927116] hover:underline">contact@traiteur-compere.be</a>.
                         </p>
                     </section>
 
@@ -98,13 +98,13 @@ export default function Confidentialite() {
                             Outre les cookies techniques strictement essentiels au bon fonctionnement du site (panier de commande, sécurité et mémorisation de vos choix), nous utilisons <strong>Google Tag Manager</strong> et <strong>Google Analytics 4</strong> afin de mesurer l&apos;audience et d&apos;améliorer nos services.
                         </p>
                         <p className="mt-2">
-                            Conformément au RGPD et au mode de consentement Google (Consent Mode v2), les traceurs analytiques et marketing sont désactivés par défaut et ne sont activés qu&apos;avec votre consentement préalable explicite. Vous pouvez consulter, personnaliser ou retirer votre consentement à tout moment depuis notre page de <Link href="/gestion-cookies" className="text-[#D4AF37] hover:underline font-medium">Gestion des cookies</Link>.
+                            Conformément au RGPD et au mode de consentement Google (Consent Mode v2), les traceurs analytiques et marketing sont désactivés par défaut et ne sont activés qu&apos;avec votre consentement préalable explicite. Vous pouvez consulter, personnaliser ou retirer votre consentement à tout moment depuis notre page de <Link href="/gestion-cookies" className="text-[#927116] hover:underline font-medium">Gestion des cookies</Link>.
                         </p>
                     </section>
                 </div>
 
                 <div className="mt-16 text-center border-t py-8">
-                    <Link href="/" className="text-gray-500 hover:text-[#D4AF37] transition-colors text-sm uppercase tracking-widest">
+                    <Link href="/" className="text-neutral-600 hover:text-[#927116] transition-colors text-sm uppercase tracking-widest">
                         ← Retour à l&apos;accueil
                     </Link>
                 </div>

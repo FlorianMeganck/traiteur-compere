@@ -1460,20 +1460,22 @@ function ContactForm() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!captchaToken) {
-            alert("Veuillez valider le Captcha avant d'envoyer votre message.");
-            return;
-        }
-
-        // 1. Validation (Garde ta fonction validateForm existante)
+        // 1. Validation des champs + vérification reCAPTCHA
         const newErrors = validateForm();
+        if (!captchaToken) {
+            newErrors.Captcha = "Veuillez valider la vérification anti-robot (reCAPTCHA) avant d'envoyer.";
+        }
         if (Object.keys(newErrors).length > 0) {
             setErrors(newErrors);
             const firstErrorKey = Object.keys(newErrors)[0];
-            const element = document.getElementsByName(firstErrorKey)[0];
-            if (element) {
-                element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                element.focus();
+            if (firstErrorKey === "Captcha") {
+                document.getElementById("recaptcha-container")?.scrollIntoView({ behavior: "smooth", block: "center" });
+            } else {
+                const element = document.getElementsByName(firstErrorKey)[0];
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    element.focus();
+                }
             }
             return;
         }
@@ -2033,6 +2035,8 @@ function ContactForm() {
                 <button
                     type="button"
                     disabled={disabled}
+                    aria-haspopup="listbox"
+                    aria-expanded={isOpen}
                     onClick={() => !disabled && setIsOpen(!isOpen)}
                     className={`w-full bg-white border rounded-xl px-5 py-4 text-left flex items-center justify-between text-base transition-all duration-300 shadow-inner ${
                         disabled
@@ -3943,7 +3947,7 @@ function ContactForm() {
 
 
     return (
-        <main className="min-h-screen pt-40 md:pt-48 pb-20 bg-[radial-gradient(circle_at_top_left,_var(--tw-gradient-stops))] from-white via-neutral-50 to-neutral-100 relative overflow-hidden">
+        <main className="min-h-screen pt-44 md:pt-48 pb-20 bg-[radial-gradient(circle_at_top_left,_var(--tw-gradient-stops))] from-white via-neutral-50 to-neutral-100 relative overflow-hidden">
             {/* Decorative Elements */}
             <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-[#D4AF37]/5 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2 z-0 pointer-events-none" />
             <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-[#D4AF37]/5 rounded-full blur-[120px] translate-x-1/3 translate-y-1/3 z-0 pointer-events-none" />
@@ -4615,7 +4619,9 @@ function ContactForm() {
                                                                     </span>
                                                                 </div>
                                                                 <p className="text-xs text-neutral-600 leading-relaxed">
-                                                                    Règlement unique (-5 % Early Bird appliqué). Aucune démarche supplémentaire, votre commande est directement prête pour le jour J.
+                                                                    {festivePricing.isEarlyBirdEligible
+                                                                        ? "Règlement unique (-5 % Early Bird appliqué). Aucune démarche supplémentaire, votre commande est directement prête pour le jour J."
+                                                                        : "Règlement unique en 1 fois. Aucune démarche supplémentaire, votre commande est directement prête pour le jour J."}
                                                                 </p>
                                                             </div>
                                                         </div>
@@ -4653,7 +4659,7 @@ function ContactForm() {
                                                                         </span>
                                                                     </div>
                                                                     <p className="text-xs text-neutral-600 leading-relaxed">
-                                                                        Bloque la remise de -5 % sur votre sélection actuelle. Convives modifiables jusqu&apos;à J-7 (les ajouts post-1er décembre sont au tarif plein). Solde ({previewBalance.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €) à régler au plus tard 7 jours avant le retrait.
+                                                                        {festivePricing.isEarlyBirdEligible ? "Bloque la remise de -5 % sur votre sélection actuelle. " : ""}Convives modifiables jusqu&apos;à J-7 (les ajouts post-1er décembre sont au tarif plein). Solde ({previewBalance.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €) à régler au plus tard 7 jours avant le retrait.
                                                                     </p>
                                                                 </div>
                                                             </div>
@@ -4737,14 +4743,28 @@ function ContactForm() {
                                 </div>
                             )}
 
-                            <div className="flex justify-center mb-6 w-full">
+                            <div id="recaptcha-container" className="flex flex-col items-center justify-center mb-6 w-full max-w-full overflow-x-auto">
                                 {process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ? (
                                     <ReCAPTCHA
                                         sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
-                                        onChange={(token) => setCaptchaToken(token)}
+                                        onChange={(token) => {
+                                            setCaptchaToken(token);
+                                            if (token && errors.Captcha) {
+                                                setErrors((prev) => {
+                                                    const next = { ...prev };
+                                                    delete next.Captcha;
+                                                    return next;
+                                                });
+                                            }
+                                        }}
                                     />
                                 ) : (
                                     <p className="text-red-500 text-sm font-bold">⚠️ Clé ReCAPTCHA manquante dans la configuration.</p>
+                                )}
+                                {errors.Captcha && (
+                                    <p role="alert" className="text-red-600 text-xs sm:text-sm font-medium mt-2 text-center">
+                                        ⚠️ {errors.Captcha}
+                                    </p>
                                 )}
                             </div>
 

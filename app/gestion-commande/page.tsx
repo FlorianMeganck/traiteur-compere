@@ -69,7 +69,7 @@ function GestionCommandeContent() {
     const [isCarteModalOpen, setIsCarteModalOpen] = useState(false);
     const [carteQuantities, setCarteQuantities] = useState<Record<string, number>>({});
 
-    // Fermeture avec Échap
+    // Fermeture avec Échap et verrouillage du scroll body pour les modales
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
@@ -80,6 +80,17 @@ function GestionCommandeContent() {
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, []);
+
+    useEffect(() => {
+        if (isFormuleModalOpen || isCarteModalOpen) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "";
+        }
+        return () => {
+            document.body.style.overflow = "";
+        };
+    }, [isFormuleModalOpen, isCarteModalOpen]);
 
     // Chargement automatique si les paramètres sont dans l'URL
     const fetchOrder = async (orderId: string, email: string) => {
@@ -305,7 +316,7 @@ function GestionCommandeContent() {
     };
 
     return (
-        <main className="min-h-screen pt-32 sm:pt-40 pb-20 bg-[#F7F5F0] text-neutral-900 relative">
+        <main className="min-h-screen pt-44 sm:pt-48 md:pt-52 pb-20 bg-[#F7F5F0] text-neutral-900 relative overflow-x-hidden">
             {/* Lueur dorée d'ambiance */}
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-gradient-to-b from-[#D4AF37]/10 via-[#D4AF37]/5 to-transparent blur-3xl pointer-events-none -z-10" />
 
@@ -343,11 +354,12 @@ function GestionCommandeContent() {
 
                         <form onSubmit={handleSearchSubmit} className="space-y-4 text-left">
                             <div>
-                                <label className="block text-xs uppercase font-bold tracking-wider text-neutral-600 mb-1.5">
+                                <label htmlFor="order-number-input" className="block text-xs uppercase font-bold tracking-wider text-neutral-600 mb-1.5">
                                     Numéro de commande
                                 </label>
                                 <div className="relative">
                                     <input
+                                        id="order-number-input"
                                         type="text"
                                         value={orderNumberInput}
                                         onChange={(e) => setOrderNumberInput(e.target.value)}
@@ -359,11 +371,12 @@ function GestionCommandeContent() {
                             </div>
 
                             <div>
-                                <label className="block text-xs uppercase font-bold tracking-wider text-neutral-600 mb-1.5">
+                                <label htmlFor="order-email-input" className="block text-xs uppercase font-bold tracking-wider text-neutral-600 mb-1.5">
                                     Adresse email utilisée lors de la commande
                                 </label>
                                 <div className="relative">
                                     <input
+                                        id="order-email-input"
                                         type="email"
                                         value={emailInput}
                                         onChange={(e) => setEmailInput(e.target.value)}
@@ -675,10 +688,11 @@ function GestionCommandeContent() {
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => handleRemovePendingAddition(idx)}
-                                                                        className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                                                                        className="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 cursor-pointer"
                                                                         title="Supprimer cet ajout"
+                                                                        aria-label={`Supprimer ${item.nomPlat}`}
                                                                     >
-                                                                        <Trash2 size={14} />
+                                                                        <Trash2 size={15} aria-hidden="true" />
                                                                     </button>
                                                                 </div>
                                                             </div>
@@ -779,11 +793,17 @@ function GestionCommandeContent() {
             {/* MODALE 1 : CONFIGURATION D'UNE FORMULE AJOUTÉE       */}
             {/* ==================================================== */}
             {isFormuleModalOpen && activeFormule && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`Composer ${activeFormule.title}`}
+                    className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+                >
                     {/* Backdrop sombre indépendant */}
                     <div
                         onClick={() => setIsFormuleModalOpen(false)}
                         className="fixed inset-0 bg-black/75 backdrop-blur-md"
+                        aria-hidden="true"
                     />
 
                     {/* Panneau blanc 100% opaque sans transition ni opacité différée */}
@@ -811,10 +831,12 @@ function GestionCommandeContent() {
                             </div>
 
                             <button
+                                type="button"
                                 onClick={() => setIsFormuleModalOpen(false)}
-                                className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center transition-colors cursor-pointer"
+                                aria-label="Fermer la fenêtre"
+                                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-black flex items-center justify-center transition-colors cursor-pointer"
                             >
-                                <X size={16} />
+                                <X size={18} aria-hidden="true" />
                             </button>
                         </div>
 
@@ -827,9 +849,10 @@ function GestionCommandeContent() {
                                 <button
                                     type="button"
                                     onClick={() => setFormuleQuantity(prev => Math.max(1, prev - 1))}
-                                    className="w-6 h-6 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs"
+                                    aria-label="Diminuer le nombre de convives"
+                                    className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs cursor-pointer"
                                 >
-                                    <Minus size={11} />
+                                    <Minus size={12} aria-hidden="true" />
                                 </button>
                                 <span className="font-serif font-bold text-sm text-black w-5 text-center">
                                     {formuleQuantity}
@@ -837,9 +860,10 @@ function GestionCommandeContent() {
                                 <button
                                     type="button"
                                     onClick={() => setFormuleQuantity(prev => prev + 1)}
-                                    className="w-6 h-6 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs"
+                                    aria-label="Augmenter le nombre de convives"
+                                    className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs cursor-pointer"
                                 >
-                                    <Plus size={11} />
+                                    <Plus size={12} aria-hidden="true" />
                                 </button>
                             </div>
                         </div>
@@ -932,11 +956,17 @@ function GestionCommandeContent() {
             {/* MODALE 2 : SÉLECTEUR RAPIDE DE METS À LA CARTE        */}
             {/* ==================================================== */}
             {isCarteModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Sélectionner des mets à la carte"
+                    className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+                >
                     {/* Backdrop sombre indépendant */}
                     <div
                         onClick={() => setIsCarteModalOpen(false)}
                         className="fixed inset-0 bg-black/75 backdrop-blur-md"
+                        aria-hidden="true"
                     />
 
                     {/* Panneau blanc 100% opaque sans transition ni opacité différée */}
@@ -951,10 +981,12 @@ function GestionCommandeContent() {
                                 </h3>
                             </div>
                             <button
+                                type="button"
                                 onClick={() => setIsCarteModalOpen(false)}
-                                className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center cursor-pointer"
+                                aria-label="Fermer la fenêtre"
+                                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-black flex items-center justify-center cursor-pointer shrink-0"
                             >
-                                <X size={16} />
+                                <X size={18} aria-hidden="true" />
                             </button>
                         </div>
 
@@ -975,9 +1007,10 @@ function GestionCommandeContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setCarteQuantities(prev => ({ ...prev, [item.id]: Math.max(0, (prev[item.id] || 0) - 1) }))}
-                                                className="w-6 h-6 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs"
+                                                aria-label={`Diminuer la quantité de ${item.title}`}
+                                                className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs cursor-pointer"
                                             >
-                                                <Minus size={11} />
+                                                <Minus size={12} aria-hidden="true" />
                                             </button>
                                             <span className="font-serif font-bold text-xs text-black w-4 text-center">
                                                 {qty}
@@ -985,9 +1018,10 @@ function GestionCommandeContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setCarteQuantities(prev => ({ ...prev, [item.id]: (prev[item.id] || 0) + 1 }))}
-                                                className="w-6 h-6 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs"
+                                                aria-label={`Augmenter la quantité de ${item.title}`}
+                                                className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs cursor-pointer"
                                             >
-                                                <Plus size={11} />
+                                                <Plus size={12} aria-hidden="true" />
                                             </button>
                                         </div>
                                     </div>

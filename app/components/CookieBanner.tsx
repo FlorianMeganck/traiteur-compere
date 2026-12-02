@@ -87,22 +87,28 @@ export default function CookieBanner() {
     if (!isVisible || pathname === '/gestion-cookies') return null;
 
     return (
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-neutral-900/95 border-t border-[#D4AF37] p-4 md:p-6 backdrop-blur-sm shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
-            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+        <div
+            id="cookie-banner"
+            role="region"
+            aria-label="Gestion du consentement aux cookies"
+            className="cookie-banner fixed bottom-0 left-0 right-0 z-[55] bg-neutral-900/95 border-t border-[#D4AF37] p-4 md:p-6 backdrop-blur-sm shadow-[0_-4px_12px_rgba(0,0,0,0.2)]"
+        >
+            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 md:gap-6">
 
                 {/* Text Content */}
-                <p className="text-white font-sans text-sm md:text-base text-center md:text-left flex-1">
+                <p className="text-white font-sans text-xs sm:text-sm md:text-base text-center md:text-left flex-1 leading-relaxed">
                     Nous utilisons des cookies pour optimiser votre expérience et analyser notre trafic. <br className="hidden md:block" />
                     Vous pouvez modifier vos choix à tout moment via le lien &quot;Gestion des cookies&quot; en bas de page.
                 </p>
 
                 {/* Buttons Container */}
-                <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full md:w-auto">
 
                     {/* Button 1: Refuse All */}
                     <button
+                        type="button"
                         onClick={handleRefuseAll}
-                        className="px-4 py-2 text-gray-400 hover:text-white underline text-sm transition-colors duration-300 whitespace-nowrap"
+                        className="min-h-[44px] px-4 py-2 text-neutral-300 hover:text-white underline text-sm transition-colors duration-300 whitespace-nowrap cursor-pointer"
                     >
                         Tout refuser
                     </button>
@@ -110,15 +116,16 @@ export default function CookieBanner() {
                     {/* Button 2: Customize */}
                     <Link
                         href="/gestion-cookies"
-                        className="px-6 py-2 bg-white text-black rounded-full font-bold text-sm hover:bg-gray-200 transition-all duration-300 text-center whitespace-nowrap"
+                        className="min-h-[44px] inline-flex items-center justify-center px-6 py-2.5 bg-white text-black rounded-full font-bold text-sm hover:bg-gray-200 transition-all duration-300 text-center whitespace-nowrap"
                     >
                         Personnaliser
                     </Link>
 
                     {/* Button 3: Accept All */}
                     <button
+                        type="button"
                         onClick={handleAcceptAll}
-                        className="px-6 py-2 bg-[#D4AF37] text-black rounded-full font-bold text-sm hover:bg-[#b08d2b] transition-all duration-300 uppercase tracking-wide shadow-lg hover:shadow-[#D4AF37]/20 whitespace-nowrap"
+                        className="min-h-[44px] px-6 py-2.5 bg-[#D4AF37] text-black rounded-full font-bold text-sm hover:bg-[#c29d2f] transition-all duration-300 uppercase tracking-wide shadow-lg hover:shadow-[#D4AF37]/20 whitespace-nowrap cursor-pointer"
                     >
                         Tout accepter
                     </button>

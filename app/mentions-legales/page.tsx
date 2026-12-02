@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
 export default function MentionsLegales() {
     return (
-        <main className="min-h-screen pt-40 md:pt-48 pb-20 bg-white">
+        <main className="min-h-screen pt-44 md:pt-48 pb-20 bg-white overflow-x-hidden">
             <div className="max-w-3xl mx-auto px-6">
                 <header className="mb-12 text-center">
                     <h1 className="text-4xl font-serif text-black mb-4">Mentions Légales</h1>
@@ -47,8 +47,8 @@ export default function MentionsLegales() {
                             <li><strong>Siège social :</strong> Rue Potay 3, 4470 Saint-Georges-sur-Meuse</li>
                             <li><strong>Numéro d&apos;entreprise (BCE) :</strong> 0457.043.709</li>
                             <li><strong>Tribunal de l&apos;entreprise :</strong> Liège</li>
-                            <li><strong>Téléphone :</strong> <a href="tel:+32468385082" className="text-[#D4AF37] hover:underline">+32 468 38 50 82</a></li>
-                            <li><strong>Email :</strong> <a href="mailto:contact@traiteur-compere.be" className="text-[#D4AF37] hover:underline">contact@traiteur-compere.be</a></li>
+                            <li><strong>Téléphone :</strong> <a href="tel:+32468385082" className="text-[#927116] font-medium hover:underline">+32 468 38 50 82</a></li>
+                            <li><strong>Email :</strong> <a href="mailto:contact@traiteur-compere.be" className="text-[#927116] font-medium hover:underline">contact@traiteur-compere.be</a></li>
                             <li><strong>Responsable de la publication :</strong> Jean-Paul Compère (Gérant)</li>
                         </ul>
                     </section>
@@ -80,14 +80,14 @@ export default function MentionsLegales() {
                         </p>
                         <p className="mt-4">
                             Elles sont conservées pendant la durée nécessaire à la gestion commerciale et sont destinées uniquement à l&apos;usage interne de l&apos;entreprise.
-                            Conformément à la loi « informatique et libertés » et au RGPD, vous pouvez exercer votre droit d&apos;accès aux données vous concernant et les faire rectifier en contactant : <a href="mailto:contact@traiteur-compere.be" className="text-[#D4AF37] hover:underline">contact@traiteur-compere.be</a>.
+                            Conformément à la loi « informatique et libertés » et au RGPD, vous pouvez exercer votre droit d&apos;accès aux données vous concernant et les faire rectifier en contactant : <a href="mailto:contact@traiteur-compere.be" className="text-[#927116] font-medium hover:underline">contact@traiteur-compere.be</a>.
                         </p>
                     </section>
 
                 </div>
 
                 <div className="mt-16 text-center border-t py-8">
-                    <Link href="/" className="text-gray-500 hover:text-[#D4AF37] transition-colors text-sm uppercase tracking-widest">
+                    <Link href="/" className="text-neutral-600 hover:text-[#927116] transition-colors text-sm uppercase tracking-widest">
                         ← Retour à l&apos;accueil
                     </Link>
                 </div>

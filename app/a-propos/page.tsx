@@ -24,7 +24,7 @@ const ENGAGEMENTS_ATELIER = [
 
 export default function About() {
     return (
-        <main className="min-h-screen bg-[#FAF8F5] pt-40 md:pt-48 pb-24 font-sans text-neutral-800">
+        <main className="min-h-screen bg-[#FAF8F5] pt-44 md:pt-48 pb-24 font-sans text-neutral-800 overflow-x-hidden">
             {/* ================================================================= */}
             {/* HERO ÉDITORIAL                                                    */}
             {/* ================================================================= */}
@@ -73,7 +73,7 @@ export default function About() {
                                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif text-[#111111] mb-6 pb-4 border-b border-[#D4AF37]/30">
                                     Les origines en Hesbaye
                                 </h2>
-                                <div className="space-y-5 text-base sm:text-lg font-light leading-relaxed text-neutral-600 text-justify">
+                                <div className="space-y-5 text-base sm:text-lg font-light leading-relaxed text-neutral-600 text-left sm:text-justify">
                                     <p>
                                         La Maison Compère voit le jour en 1821 à Oreye, le long de la grand-route. Fondée par notre arrière-arrière-grand-père, l&apos;adresse est alors une boucherie de village traditionnelle, consacrée à la découpe artisanale et au respect des morceaux.
                                     </p>
@@ -191,7 +191,7 @@ export default function About() {
                                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif text-[#111111] mb-6 pb-4 border-b border-[#D4AF37]/30">
                                     L&apos;alliance avec la Boucherie Otte
                                 </h2>
-                                <div className="space-y-5 text-base sm:text-lg font-light leading-relaxed text-neutral-600 text-justify">
+                                <div className="space-y-5 text-base sm:text-lg font-light leading-relaxed text-neutral-600 text-left sm:text-justify">
                                     <p>
                                         Une maison de bouche se juge d&apos;abord sur la sélection des pièces. Pour nos buffets froids, nos rôtis et nos barbecues, nous avons noué un partenariat étroit avec la Boucherie Otte, établie à Saint-Georges-sur-Meuse.
                                     </p>
@@ -231,7 +231,7 @@ export default function About() {
                                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif text-[#111111] mb-6 pb-4 border-b border-[#D4AF37]/30">
                                     Christophe Compère &amp; l&apos;atelier de réception
                                 </h2>
-                                <div className="space-y-5 text-base sm:text-lg font-light leading-relaxed text-neutral-600 text-justify">
+                                <div className="space-y-5 text-base sm:text-lg font-light leading-relaxed text-neutral-600 text-left sm:text-justify">
                                     <p>
                                         Aujourd&apos;hui, Christophe Compère dirige l&apos;atelier de Saint-Georges-sur-Meuse (Rue Potay 3) et perpétue l&apos;activité familiale autour des arts de la table : buffets froids et chauds, plats préparés de la semaine et menus de fêtes.
                                     </p>

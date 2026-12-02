@@ -20,7 +20,8 @@ function GestionCookiesContent() {
     const [showToast, setShowToast] = useState(false);
     const router = useRouter();
     const searchParams = useSearchParams();
-    const returnTo = searchParams.get('returnTo') || '/';
+    const rawReturnTo = searchParams.get('returnTo') || '/';
+    const returnTo = rawReturnTo.startsWith('/') && !rawReturnTo.startsWith('//') ? rawReturnTo : '/';
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -86,7 +87,7 @@ function GestionCookiesContent() {
     };
 
     return (
-        <main className="min-h-screen bg-neutral-50 pt-40 md:pt-48 pb-20 px-6 font-sans">
+        <main className="min-h-screen bg-neutral-50 pt-44 md:pt-48 pb-20 px-6 font-sans overflow-x-hidden">
             <div className="max-w-4xl mx-auto">
                 {/* --- Header --- */}
                 <div className="text-center mb-16">
@@ -150,8 +151,9 @@ function GestionCookiesContent() {
                 {/* --- Save Button --- */}
                 <div className="mt-12 text-center">
                     <button
+                        type="button"
                         onClick={handleSave}
-                        className="bg-[#D4AF37] text-white px-8 py-4 rounded-2xl font-bold uppercase tracking-widest hover:bg-black transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
+                        className="bg-[#111111] text-[#D4AF37] px-8 py-4 rounded-2xl font-bold uppercase tracking-widest hover:bg-[#D4AF37] hover:text-[#111111] transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 cursor-pointer"
                     >
                         Enregistrer mes préférences
                     </button>
@@ -214,39 +216,45 @@ function CookieCard({
             <div className="flex-1">
                 <h3 className="text-xl font-serif text-black mb-2 flex items-center gap-2">
                     {title}
-                    {isLocked && <span className="text-xs bg-gray-100 text-gray-400 px-2 py-1 rounded-full font-sans tracking-wide">Requis</span>}
+                    {isLocked && <span className="text-xs bg-neutral-100 text-neutral-700 px-2.5 py-1 rounded-full font-sans tracking-wide">Requis</span>}
                 </h3>
-                <p className="text-sm text-gray-500 font-light leading-relaxed">
+                <p className="text-sm text-gray-600 font-light leading-relaxed">
                     {description}
                 </p>
             </div>
 
             {/* Toggle Area */}
             <div className="self-end md:self-center mt-4 md:mt-0">
-                <Switch checked={isActive} onChange={onToggle} disabled={isLocked} />
+                <Switch label={title} checked={isActive} onChange={onToggle} disabled={isLocked} />
             </div>
         </div>
     );
 }
 
 function Switch({
+    label,
     checked,
     onChange,
     disabled,
 }: {
+    label: string;
     checked: boolean;
     onChange: () => void;
     disabled: boolean;
 }) {
     return (
         <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            aria-label={label}
             onClick={onChange}
             disabled={disabled}
-            className={`relative w-14 h-8 rounded-full transition-colors duration-300 focus:outline-none ${disabled
-                ? "bg-gray-200 cursor-not-allowed opacity-50"
+            className={`relative w-14 h-8 rounded-full transition-colors duration-300 ${disabled
+                ? "bg-gray-200 cursor-not-allowed opacity-60"
                 : checked
-                    ? "bg-[#D4AF37]"
-                    : "bg-gray-300 hover:bg-gray-400"
+                    ? "bg-[#D4AF37] cursor-pointer"
+                    : "bg-gray-300 hover:bg-gray-400 cursor-pointer"
                 }`}
         >
             <motion.div

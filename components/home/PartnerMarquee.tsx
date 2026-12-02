@@ -75,23 +75,29 @@ export default function PartnerMarquee() {
       {/* Piste du carrousel : flex + w-max + gap strict */}
       <div className="flex w-max animate-marquee items-center gap-16 md:gap-24 pr-16 md:pr-24 hover:[animation-play-state:paused]">
         {[...PARTENAIRES_CONFIANCE, ...PARTENAIRES_CONFIANCE].map(
-          (partenaire, index) => (
-            <a
-              key={`${partenaire.nom}-${index}`}
-              href={partenaire.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={partenaire.nom}
-              className="flex shrink-0 items-center justify-center transition-transform duration-300 hover:scale-105"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={partenaire.logo}
-                alt={partenaire.nom}
-                className="h-10 md:h-12 w-auto max-w-[180px] object-contain block"
-              />
-            </a>
-          )
+          (partenaire, index) => {
+            const isDuplicate = index >= PARTENAIRES_CONFIANCE.length;
+            return (
+              <a
+                key={`${partenaire.nom}-${index}`}
+                href={partenaire.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={partenaire.nom}
+                aria-label={isDuplicate ? undefined : `Visiter le site de ${partenaire.nom}`}
+                aria-hidden={isDuplicate ? true : undefined}
+                tabIndex={isDuplicate ? -1 : undefined}
+                className="flex shrink-0 items-center justify-center transition-transform duration-300 hover:scale-105 rounded-lg p-1"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={partenaire.logo}
+                  alt={isDuplicate ? "" : partenaire.nom}
+                  className="h-10 md:h-12 w-auto max-w-[180px] object-contain block"
+                />
+              </a>
+            );
+          }
         )}
       </div>
     </div>

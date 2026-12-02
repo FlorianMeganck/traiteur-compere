@@ -94,6 +94,25 @@ export default function MenusFetesClient() {
         setActiveFormuleModal(null);
     };
 
+    // Fermeture via Échap et verrouillage du scroll lorsque la modale de composition est ouverte
+    useEffect(() => {
+        if (!activeFormuleModal) {
+            document.body.style.overflow = "";
+            return;
+        }
+        document.body.style.overflow = "hidden";
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                setActiveFormuleModal(null);
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.body.style.overflow = "";
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [activeFormuleModal]);
+
     // Gestion du choix unique (radio)
     const handleModalSingleChoice = (stepId: string, optionId: string) => {
         setModalSelections(prev => ({
@@ -314,7 +333,7 @@ export default function MenusFetesClient() {
                         initial={{ opacity: 0, y: -20, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -20, scale: 0.95 }}
-                        className="fixed top-24 left-1/2 -translate-x-1/2 z-[80] w-[92%] max-w-lg bg-black text-white px-5 py-4 rounded-2xl shadow-2xl flex items-center justify-between gap-3 border border-[#D4AF37]/50 backdrop-blur-md"
+                        className="fixed top-36 sm:top-40 left-1/2 -translate-x-1/2 z-[80] w-[92%] max-w-lg bg-black text-white px-5 py-4 rounded-2xl shadow-2xl flex items-center justify-between gap-3 border border-[#D4AF37]/50 backdrop-blur-md"
                     >
                         <div className="flex items-center gap-3">
                             <span className="w-7 h-7 rounded-full bg-[#D4AF37] text-black flex items-center justify-center font-bold text-xs shrink-0">
@@ -516,7 +535,7 @@ export default function MenusFetesClient() {
                 {/* ==================================================== */}
                 {/* 3. VITRINE DES 3 FORMULES (CARTES GRAND FORMAT)      */}
                 {/* ==================================================== */}
-                <section id="formules" className="space-y-10 scroll-mt-28">
+                <section id="formules" className="space-y-10 scroll-mt-40 md:scroll-mt-44">
                     <div className="text-center max-w-2xl mx-auto">
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black text-[#D4AF37] text-xs font-bold uppercase tracking-wider mb-3">
                             <Award size={14} />
@@ -572,9 +591,11 @@ export default function MenusFetesClient() {
                                             <span className="text-xs text-neutral-500 font-medium">
                                                 TVAC / pers.
                                             </span>
-                                            <span className="bg-black text-[#D4AF37] border border-[#D4AF37]/40 text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider ml-auto shadow-xs">
-                                                -5%*
-                                            </span>
+                                            {isEarlyBirdActive && (
+                                                <span className="bg-black text-[#D4AF37] border border-[#D4AF37]/40 text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider ml-auto shadow-xs">
+                                                    -5%*
+                                                </span>
+                                            )}
                                         </div>
 
                                         {/* Décomposition des services avec espacement aéré */}
@@ -640,7 +661,7 @@ export default function MenusFetesClient() {
                 {/* ==================================================== */}
                 {/* 4. SECTION "LIVRET DE TABLE / MENU TOURNANT"         */}
                 {/* ==================================================== */}
-                <section id="carte-libre" className="pt-10 space-y-8 border-t border-neutral-200 scroll-mt-28">
+                <section id="carte-libre" className="pt-10 space-y-8 border-t border-neutral-200 scroll-mt-40 md:scroll-mt-44">
                     {/* En-tête de section */}
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                         <div>
@@ -1030,7 +1051,9 @@ export default function MenusFetesClient() {
                                             {finalBookletTotal.toLocaleString("fr-BE", { minimumFractionDigits: 2 })} €
                                         </span>
                                     </div>
-                                    <div className="text-[11px] text-neutral-400">TVAC • Remise déduite</div>
+                                    <div className="text-[11px] text-neutral-400">
+                                        {isEarlyBirdActive && bookletDiscountAmount > 0 ? "TVAC • Remise déduite" : "TVAC"}
+                                    </div>
                                 </div>
 
                                 <button
@@ -1079,7 +1102,7 @@ export default function MenusFetesClient() {
                 {/* ==================================================== */}
                 {/* 6. SECTION FAQ FESTIVE (ACCORDÉON GEO & SEO)         */}
                 {/* ==================================================== */}
-                <section id="faq-fetes" className="pt-12 space-y-8 border-t border-[#D4AF37]/30 max-w-4xl mx-auto">
+                <section id="faq-fetes" className="pt-12 space-y-8 border-t border-[#D4AF37]/30 max-w-4xl mx-auto scroll-mt-40 md:scroll-mt-44">
                     <div className="text-center max-w-2xl mx-auto">
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/15 text-[#927116] text-xs font-bold uppercase tracking-wider mb-2">
                             <Sparkles size={14} />
@@ -1167,7 +1190,12 @@ export default function MenusFetesClient() {
             {/* ==================================================== */}
             <AnimatePresence>
                 {activeFormuleModal && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={`Composer ${activeFormuleModal.title}`}
+                        className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+                    >
                         {/* Arrière-plan sombre avec flou */}
                         <motion.div
                             initial={{ opacity: 0 }}
@@ -1176,6 +1204,7 @@ export default function MenusFetesClient() {
                             transition={{ duration: 0.15 }}
                             onClick={handleCloseModal}
                             className="fixed inset-0 bg-black/75 backdrop-blur-md"
+                            aria-hidden="true"
                         />
 
                         {/* Boîte modale */}
@@ -1200,18 +1229,21 @@ export default function MenusFetesClient() {
                                             {activeFormuleModal.price} €
                                         </span>
                                         <span className="text-xs text-neutral-500">/ convive TVAC</span>
-                                        <span className="bg-black text-[#D4AF37] text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                            -5%* Early Bird
-                                        </span>
+                                        {isEarlyBirdActive && (
+                                            <span className="bg-black text-[#D4AF37] text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                                -5%* Early Bird
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
 
                                 <button
+                                    type="button"
                                     onClick={handleCloseModal}
-                                    className="w-9 h-9 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-black flex items-center justify-center transition-colors"
+                                    className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-black flex items-center justify-center transition-colors cursor-pointer shrink-0"
                                     aria-label="Fermer la modale"
                                 >
-                                    <X size={18} />
+                                    <X size={18} aria-hidden="true" />
                                 </button>
                             </div>
 
@@ -1350,9 +1382,11 @@ export default function MenusFetesClient() {
                                             {(activeFormuleModal.price * modalQuantity).toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €
                                         </span>
                                     </div>
-                                    <span className="text-[10px] text-[#927116] block">
-                                        Remise -5%* déduite lors de la validation
-                                    </span>
+                                    {isEarlyBirdActive && (
+                                        <span className="text-[10px] text-[#927116] block">
+                                            Remise -5%* déduite lors de la validation
+                                        </span>
+                                    )}
                                 </div>
 
                                 <button

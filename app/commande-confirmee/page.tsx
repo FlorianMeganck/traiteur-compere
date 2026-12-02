@@ -316,7 +316,7 @@ function CommandeConfirmeeContent() {
     };
 
     return (
-        <main className="min-h-screen pt-32 sm:pt-40 pb-20 bg-[#F7F5F0] text-neutral-900 relative print:bg-white print:pt-0 print:pb-0">
+        <main className="min-h-screen pt-44 sm:pt-48 md:pt-52 pb-20 bg-[#F7F5F0] text-neutral-900 relative overflow-x-hidden print:bg-white print:pt-0 print:pb-0">
             {/* Lueur d'ambiance dorée supérieure (masquée à l'impression) */}
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-gradient-to-b from-[#D4AF37]/10 via-[#D4AF37]/5 to-transparent blur-3xl pointer-events-none -z-10 print:hidden" />
 
@@ -410,7 +410,7 @@ function CommandeConfirmeeContent() {
                                 {isSoldeFinal ? (
                                     <>Votre règlement de solde final de <strong>{TOPAY_NUM.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</strong> finalise et clôture définitivement votre réservation.</>
                                 ) : isAcompte ? (
-                                    <>Votre réservation et la remise de -5 % sont verrouillées dès réception de votre acompte de <strong>{TOPAY_NUM.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</strong> sous 48h.</>
+                                    <>Votre réservation{REMISE_NUM > 0 ? " et la remise de -5 % sont verrouillées" : " est verrouillée"} dès réception de votre acompte de <strong>{TOPAY_NUM.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</strong> sous 48h.</>
                                 ) : (
                                     <>Votre réservation est définitivement confirmée dès réception de votre règlement de <strong>{TOPAY_NUM.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</strong> sous 48h.</>
                                 )}
@@ -875,7 +875,12 @@ function CommandeConfirmeeContent() {
             {/* ==================================================== */}
             <AnimatePresence>
                 {isQrModalOpen && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 print:hidden">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Paiement par QR Code EPC"
+                        className="fixed inset-0 z-[70] flex items-center justify-center p-4 print:hidden"
+                    >
                         {/* Arrière-plan sombre avec flou */}
                         <motion.div
                             initial={{ opacity: 0 }}
@@ -883,7 +888,7 @@ function CommandeConfirmeeContent() {
                             exit={{ opacity: 0 }}
                             onClick={() => setIsQrModalOpen(false)}
                             className="fixed inset-0 bg-black/80 backdrop-blur-sm cursor-pointer"
-                            aria-label="Fermer la modale"
+                            aria-hidden="true"
                         />
 
                         {/* Conteneur de la modale */}
@@ -898,10 +903,10 @@ function CommandeConfirmeeContent() {
                             <button
                                 type="button"
                                 onClick={() => setIsQrModalOpen(false)}
-                                className="absolute top-4 right-4 w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-black flex items-center justify-center transition-colors cursor-pointer"
-                                aria-label="Fermer"
+                                className="absolute top-3 right-3 min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-black flex items-center justify-center transition-colors cursor-pointer"
+                                aria-label="Fermer la fenêtre QR Code"
                             >
-                                <X size={16} />
+                                <X size={18} aria-hidden="true" />
                             </button>
 
                             <div>

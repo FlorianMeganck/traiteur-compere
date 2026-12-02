@@ -53,6 +53,22 @@ export default function PlatsPrepares() {
     const [quantitePlat, setQuantitePlat] = useState(1);
     const [soupes, setSoupes] = useState<Record<string, number>>({});
 
+    useEffect(() => {
+        if (!selectedMeal) {
+            document.body.style.overflow = "";
+            return;
+        }
+        document.body.style.overflow = "hidden";
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setSelectedMeal(null);
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.body.style.overflow = "";
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [selectedMeal]);
+
     const handleOpenModal = (weekId: string, day: string, menuSoups: string[]) => {
         setSelectedMeal({ weekId, day });
         setQuantitePlat(1);
@@ -122,7 +138,7 @@ export default function PlatsPrepares() {
     };
 
     return (
-        <main className="min-h-screen bg-gray-50 pb-24 relative">
+        <main className="min-h-screen bg-gray-50 pb-24 relative overflow-x-hidden">
             {/* Toast Notification */}
             <AnimatePresence>
                 {toast && (
@@ -130,7 +146,7 @@ export default function PlatsPrepares() {
                         initial={{ opacity: 0, y: -40, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -40, scale: 0.95 }}
-                        className={`fixed top-24 left-1/2 -translate-x-1/2 z-50 text-white px-5 py-3 rounded-full shadow-2xl text-sm font-medium flex items-center gap-3 backdrop-blur-md border ${
+                        className={`fixed top-36 sm:top-40 left-1/2 -translate-x-1/2 z-[80] text-white px-5 py-3 rounded-full shadow-2xl text-sm font-medium flex items-center gap-3 backdrop-blur-md border ${
                             toast.type === 'success' 
                                 ? 'bg-neutral-900/95 border-[#D4AF37]/40 text-white' 
                                 : 'bg-red-600/95 border-red-500 text-white'
@@ -164,13 +180,17 @@ export default function PlatsPrepares() {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setSelectedMeal(null)}
-                            className="fixed inset-0 bg-black/60 z-50 backdrop-blur-sm"
+                            className="fixed inset-0 bg-black/60 z-[70] backdrop-blur-sm"
+                            aria-hidden="true"
                         />
                         <motion.div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Sélection des portions"
                             initial={{ opacity: 0, y: 100, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 100, scale: 0.95 }}
-                            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-3xl z-50 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+                            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg bg-white rounded-3xl z-[75] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
                         >
                             {(() => {
                                 const week = MENU_DATA.find(m => m.id === selectedMeal.weekId);
@@ -180,10 +200,15 @@ export default function PlatsPrepares() {
                                 return (
                                     <>
                                         <div className="p-6 md:p-8 border-b border-neutral-100 relative">
-                                            <button onClick={() => setSelectedMeal(null)} className="absolute top-6 right-6 text-neutral-400 hover:text-black bg-neutral-100 rounded-full p-2 transition-colors">
-                                                <X size={20} />
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedMeal(null)}
+                                                aria-label="Fermer la fenêtre"
+                                                className="absolute top-4 right-4 min-w-[44px] min-h-[44px] w-11 h-11 flex items-center justify-center text-neutral-500 hover:text-black bg-neutral-100 hover:bg-neutral-200 rounded-full transition-colors cursor-pointer"
+                                            >
+                                                <X size={20} aria-hidden="true" />
                                             </button>
-                                            <span className="text-xs font-bold text-[#D4AF37] uppercase tracking-widest bg-[#D4AF37]/10 px-3 py-1 rounded-full">
+                                            <span className="text-xs font-bold text-[#927116] uppercase tracking-widest bg-[#D4AF37]/15 px-3 py-1 rounded-full">
                                                 {dayData.date.charAt(0).toUpperCase() + dayData.date.slice(1).replace(/ 2026$/, '')}
                                             </span>
                                             <h3 className="text-2xl font-serif text-black mt-4 pr-12 leading-tight">
@@ -198,22 +223,26 @@ export default function PlatsPrepares() {
                                                 <div className="flex justify-between items-center">
                                                     <div>
                                                         <h4 className="font-bold text-neutral-900">Quantité</h4>
-                                                        <p className="text-xs text-neutral-400 mt-1">Nombre de portions</p>
+                                                        <p className="text-xs text-neutral-500 mt-1">Nombre de portions</p>
                                                     </div>
                                                     <div className="flex items-center gap-4 bg-neutral-50 rounded-xl p-1 border border-neutral-200">
                                                         <button 
+                                                            type="button"
                                                             onClick={() => handleUpdatePlatQty(-1)}
+                                                            aria-label="Diminuer le nombre de portions"
                                                             className="w-10 h-10 flex items-center justify-center rounded-lg bg-white shadow-sm text-neutral-600 hover:text-black disabled:opacity-50"
                                                             disabled={quantitePlat <= 1}
                                                         >
-                                                            <Minus size={18} />
+                                                            <Minus size={18} aria-hidden="true" />
                                                         </button>
                                                         <span className="w-6 text-center font-bold text-lg">{quantitePlat}</span>
                                                         <button 
+                                                            type="button"
                                                             onClick={() => handleUpdatePlatQty(1)}
+                                                            aria-label="Augmenter le nombre de portions"
                                                             className="w-10 h-10 flex items-center justify-center rounded-lg bg-white shadow-sm text-neutral-600 hover:text-black"
                                                         >
-                                                            <Plus size={18} />
+                                                            <Plus size={18} aria-hidden="true" />
                                                         </button>
                                                     </div>
                                                 </div>
@@ -224,8 +253,8 @@ export default function PlatsPrepares() {
                                                 <div className="bg-white p-5 rounded-2xl shadow-sm border border-neutral-100">
                                                     <div className="mb-4">
                                                         <h4 className="font-bold text-neutral-900 flex items-center gap-2">
-                                                            <UtensilsCrossed size={16} className="text-[#D4AF37]" />
-                                                            Accompagner d'un potage ?
+                                                            <UtensilsCrossed size={16} className="text-[#D4AF37]" aria-hidden="true" />
+                                                            Accompagner d&apos;un potage ?
                                                         </h4>
                                                         <p className="text-xs text-neutral-500 mt-1">4,00€/pc - Max {quantitePlat} potage(s) pour cette sélection.</p>
                                                     </div>
@@ -236,19 +265,23 @@ export default function PlatsPrepares() {
                                                                 <span className="text-sm font-medium text-neutral-700">{soupe}</span>
                                                                 <div className="flex items-center gap-3">
                                                                     <button 
+                                                                        type="button"
                                                                         onClick={() => handleUpdateSoupeQty(soupe, -1)}
-                                                                        className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-100 text-neutral-500 hover:text-black hover:bg-neutral-200 disabled:opacity-50"
+                                                                        aria-label={`Retirer un potage ${soupe}`}
+                                                                        className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-100 text-neutral-600 hover:text-black hover:bg-neutral-200 disabled:opacity-50"
                                                                         disabled={(soupes[soupe] || 0) <= 0}
                                                                     >
-                                                                        <Minus size={14} />
+                                                                        <Minus size={14} aria-hidden="true" />
                                                                     </button>
                                                                     <span className="w-4 text-center font-bold text-sm">{soupes[soupe] || 0}</span>
                                                                     <button 
+                                                                        type="button"
                                                                         onClick={() => handleUpdateSoupeQty(soupe, 1)}
-                                                                        className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-100 text-neutral-500 hover:text-black hover:bg-neutral-200 disabled:opacity-50"
+                                                                        aria-label={`Ajouter un potage ${soupe}`}
+                                                                        className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-100 text-neutral-600 hover:text-black hover:bg-neutral-200 disabled:opacity-50"
                                                                         disabled={totalSoupes >= quantitePlat}
                                                                     >
-                                                                        <Plus size={14} />
+                                                                        <Plus size={14} aria-hidden="true" />
                                                                     </button>
                                                                 </div>
                                                             </div>
@@ -276,7 +309,7 @@ export default function PlatsPrepares() {
             </AnimatePresence>
 
             {/* HERO SECTION */}
-            <section className="relative h-[60vh] min-h-[500px] flex items-center justify-center">
+            <section className="relative min-h-[520px] h-[60vh] flex items-center justify-center pt-36 md:pt-44 pb-16">
                 <div className="absolute inset-0">
                     <Image
                         src="https://images.unsplash.com/photo-1547592180-85f173990554?q=80&w=2070&auto=format&fit=crop"
@@ -289,7 +322,7 @@ export default function PlatsPrepares() {
                     <div className="absolute inset-0 bg-black/60" />
                 </div>
 
-                <div className="relative z-10 text-center px-4 max-w-4xl mx-auto mt-28 md:mt-36">
+                <div className="relative z-10 text-center px-4 max-w-4xl mx-auto">
                     <motion.div
                         initial={{ opacity: 0, y: 30 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -314,9 +347,9 @@ export default function PlatsPrepares() {
                     transition={{ delay: 0.3, duration: 0.6 }}
                     className="bg-white rounded-3xl p-8 md:p-12 shadow-xl border border-neutral-100 mb-20"
                 >
-                    <p className="text-neutral-600 text-lg leading-relaxed text-justify md:text-center max-w-5xl mx-auto">
+                    <p className="text-neutral-600 text-base sm:text-lg leading-relaxed text-left md:text-center max-w-5xl mx-auto">
                         Parce que bien manger ne devrait pas être un luxe réservé aux fêtes, nous cuisinons pour vous.
-                        Retrouvez chaque jour l'exigence qui fait notre réputation depuis plus de deux siècles dans nos plats du terroir préparés avec passion.En famille ou entre collègues, profitez de repas sains et savoureux sans passer des heures aux fourneaux.
+                        Retrouvez chaque jour l&apos;exigence qui fait notre réputation depuis plus de deux siècles dans nos plats du terroir préparés avec passion. En famille ou entre collègues, profitez de repas sains et savoureux sans passer des heures aux fourneaux.
                     </p>
                 </motion.div>
 
@@ -503,7 +536,15 @@ export default function PlatsPrepares() {
                                                         .filter(dayItem => isVisible(dayItem.day, menu.id))
                                                         .map((dayItem, idx) => (
                                                             <div
+                                                                role="button"
+                                                                tabIndex={0}
                                                                 onClick={() => handleOpenModal(menu.id, dayItem.day, menu.soups)}
+                                                                onKeyDown={(e) => {
+                                                                    if (e.key === "Enter" || e.key === " ") {
+                                                                        e.preventDefault();
+                                                                        handleOpenModal(menu.id, dayItem.day, menu.soups);
+                                                                    }
+                                                                }}
                                                                 key={idx}
                                                                 className="flex flex-col justify-between p-6 rounded-2xl border border-neutral-100 hover:border-[#D4AF37] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 bg-white group cursor-pointer relative overflow-hidden"
                                                             >

@@ -348,7 +348,7 @@ const SectionTitle = ({ title }: { title: string }) => (
 
 const AllergenLink = ({ section }: { section: string }) => (
     <div className="text-center mt-2 mb-8">
-        <Link href={`/allergenes?section=${section}`} target="_blank" className="inline-flex items-center gap-2 text-xs font-bold text-[#D4AF37] hover:underline uppercase tracking-widest px-4 py-2 rounded-full border border-[#D4AF37]/30 hover:bg-[#D4AF37]/10 transition-colors">
+        <Link href={`/allergenes?section=${section}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-bold text-[#927116] hover:underline uppercase tracking-widest px-4 py-2 rounded-full border border-[#D4AF37]/40 hover:bg-[#D4AF37]/10 transition-colors">
             ℹ️ Consulter la matrice des allergènes
         </Link>
     </div>
@@ -396,15 +396,16 @@ function BuffetChaudSection() {
                 </h3>
 
                 {/* Boutons de sélection */}
-                <div className="grid grid-cols-4 gap-2 mb-8 w-full">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-8 w-full">
                     {[2, 3, 4, 5].map((num) => (
                         <button
+                            type="button"
                             key={num}
                             onClick={() => setServices(num)}
-                            className={`px-4 py-3 rounded-lg text-sm font-bold tracking-wider uppercase transition-all duration-300 border flex flex-col items-center justify-center text-center gap-1 w-full
+                            className={`px-3 py-3 rounded-lg text-xs sm:text-sm font-bold tracking-wider uppercase transition-all duration-300 border flex flex-col items-center justify-center text-center gap-1 w-full cursor-pointer
                             ${services === num
-                                    ? 'bg-black text-[#D4AF37] border-black shadow-lg scale-105'
-                                    : 'bg-white text-neutral-500 border-neutral-200 hover:border-[#D4AF37] hover:text-black hover:bg-neutral-50'
+                                    ? 'bg-black text-[#D4AF37] border-black shadow-lg sm:scale-105'
+                                    : 'bg-white text-neutral-600 border-neutral-200 hover:border-[#D4AF37] hover:text-black hover:bg-neutral-50'
                                 }`}
                         >
                             {num} Services
@@ -445,7 +446,7 @@ export default function Formules() {
     const [activeBuffetTab, setActiveBuffetTab] = useState<BuffetFroidType>('campagnard');
 
     return (
-        <main className="min-h-screen pt-40 md:pt-48 pb-20 bg-gray-50">
+        <main className="min-h-screen pt-44 md:pt-48 pb-20 bg-gray-50 overflow-x-hidden">
             <div className="max-w-7xl mx-auto px-6">
 
                 {/* HEADER */}
@@ -468,7 +469,7 @@ export default function Formules() {
                 </div>
 
                 {/* SECTION APÉRITIFS */}
-                <section id="aperitifs" className="scroll-mt-28 py-16 bg-white rounded-3xl mb-24 shadow-sm border border-neutral-100">
+                <section id="aperitifs" className="scroll-mt-40 md:scroll-mt-44 py-16 bg-white rounded-3xl mb-24 shadow-sm border border-neutral-100">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
                         <div className="text-center mb-12">
@@ -547,7 +548,7 @@ export default function Formules() {
                             </div>
 
                             {/* Colonne Droite : Image Dynamique */}
-                            <div className="lg:col-span-7 h-[500px] relative rounded-3xl overflow-hidden shadow-2xl animate-fade-in lg:order-first">
+                            <div className="lg:col-span-7 h-[300px] sm:h-[420px] lg:h-[500px] relative rounded-3xl overflow-hidden shadow-2xl animate-fade-in lg:order-first">
                                 <Image
                                     src={aperitifsData[activeAperitifTab as keyof typeof aperitifsData].image}
                                     alt={`Apéritif ${aperitifsData[activeAperitifTab as keyof typeof aperitifsData].title} - Traiteur Compère`}
@@ -562,7 +563,7 @@ export default function Formules() {
                 </section>
 
                 {/* SECTION BUFFETS FROIDS */}
-                <section id="buffets-froids" className="scroll-mt-28 mb-24">
+                <section id="buffets-froids" className="scroll-mt-40 md:scroll-mt-44 mb-24">
                     <div>
                         <SectionTitle title="Buffets Froids" />
 
@@ -642,7 +643,7 @@ export default function Formules() {
                             </div>
 
                             {/* Colonne Droite : Image Dynamique */}
-                            <div className="lg:col-span-7 h-[500px] relative rounded-3xl overflow-hidden shadow-2xl animate-fade-in">
+                            <div className="lg:col-span-7 h-[300px] sm:h-[420px] lg:h-[500px] relative rounded-3xl overflow-hidden shadow-2xl animate-fade-in">
                                 <Image
                                     src={BUFFETS_FROIDS_OPTIONS[activeBuffetTab].image}
                                     alt={`Buffet froid ${BUFFETS_FROIDS_OPTIONS[activeBuffetTab].label} - Traiteur Compère`}
@@ -656,23 +657,23 @@ export default function Formules() {
                 </section>
 
                 {/* SECTION BUFFETS CHAUDS */}
-                <section id="buffets-chauds" className="scroll-mt-28 py-16 bg-white rounded-3xl mb-24 shadow-sm border border-neutral-100">
+                <section id="buffets-chauds" className="scroll-mt-40 md:scroll-mt-44 py-16 bg-white rounded-3xl mb-24 shadow-sm border border-neutral-100">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <SectionTitle title="Buffets Chauds" />
                         <BuffetChaudSection />
                     </div>
                 </section>
 
-                <div id="collectivites" className="scroll-mt-28">
+                <div id="collectivites" className="scroll-mt-40 md:scroll-mt-44">
                     <SectionTitle title="Plats Uniques & Salad Bar" />
                 </div>
 
                 {/* SECTION COLLECTIVITÉS & SALAD BAR */}
-                <div id="associatif" className="scroll-mt-28 mb-32">
+                <div id="associatif" className="scroll-mt-40 md:scroll-mt-44 mb-32">
                     <CollectiviteSection />
                 </div>
 
-                <div id="boissons" className="scroll-mt-28">
+                <div id="boissons" className="scroll-mt-40 md:scroll-mt-44">
                     <SectionTitle title="Boissons & Service" />
                 </div>
 
@@ -789,7 +790,7 @@ function FormuleSection({ formule, index }: { formule: FormuleType, index: numbe
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className={`flex flex-col ${isEven ? 'md:flex-row-reverse' : 'md:flex-row'} gap-12 items-start scroll-mt-32
+            className={`flex flex-col ${isEven ? 'md:flex-row-reverse' : 'md:flex-row'} gap-12 items-start scroll-mt-40 md:scroll-mt-44
                 ${isAssociatif ? 'py-12 px-6 md:px-12 bg-neutral-50 border border-[#D4AF37]/20 rounded-2xl' : ''}`}
         >
             {/* IMAGE SIDE */}
@@ -825,21 +826,22 @@ function FormuleSection({ formule, index }: { formule: FormuleType, index: numbe
 
                 {/* --- DYNAMIC BBQ SELECTOR --- */}
                 {isBBQ && (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         {Object.entries(BBQ_OPTIONS).map(([key, data]) => {
                             const isSelected = selectedBBQ === key;
                             return (
                                 <button
+                                    type="button"
                                     key={key}
                                     onClick={() => setSelectedBBQ(key as BBQType)}
-                                    className={`px-4 py-3 rounded-lg text-sm font-bold tracking-wider uppercase transition-all duration-300 flex-1 min-w-[140px] border flex flex-col items-center justify-center text-center gap-1
+                                    className={`px-3 py-3 rounded-lg text-xs sm:text-sm font-bold tracking-wider uppercase transition-all duration-300 border flex flex-col items-center justify-center text-center gap-1 cursor-pointer
                                         ${isSelected
-                                            ? 'bg-black text-[#D4AF37] border-black shadow-lg scale-105'
-                                            : 'bg-white text-neutral-500 border-neutral-200 hover:border-[#D4AF37] hover:text-black hover:bg-neutral-50'
+                                            ? 'bg-black text-[#D4AF37] border-black shadow-lg sm:scale-105'
+                                            : 'bg-white text-neutral-600 border-neutral-200 hover:border-[#D4AF37] hover:text-black hover:bg-neutral-50'
                                         }
                                     `}
                                 >
-                                    <Flame size={16} className={isSelected ? 'text-[#D4AF37]' : 'text-neutral-400'} />
+                                    <Flame size={16} className={isSelected ? 'text-[#D4AF37]' : 'text-neutral-400'} aria-hidden="true" />
                                     {data.label}
                                 </button>
                             );
@@ -1219,7 +1221,7 @@ function CollectiviteSection() {
                                 <div className="inline-block bg-neutral-100 text-neutral-700 px-4 py-2 rounded-lg font-bold text-xs tracking-widest border border-neutral-200">
                                     Dès 10,50€ HTVA / personne
                                 </div>
-                                <p className="text-xs text-[#D4AF37] bg-[#D4AF37]/10 border border-[#D4AF37]/30 p-2.5 rounded-xl font-medium leading-relaxed">
+                                <p className="text-xs text-[#8A6D1F] bg-[#D4AF37]/10 border border-[#D4AF37]/30 p-2.5 rounded-xl font-medium leading-relaxed">
                                     ℹ️ Tarif de référence (25 à 150 pers.) – <strong>Minimum 6 portions par référence sélectionnée.</strong>
                                 </p>
                             </div>
@@ -1283,7 +1285,7 @@ function CollectiviteSection() {
             </div>
 
             {/* Colonne Droite : Image Dynamique */}
-            <div className="lg:col-span-7 h-[520px] relative rounded-3xl overflow-hidden shadow-2xl animate-fade-in">
+            <div className="lg:col-span-7 h-[300px] sm:h-[420px] lg:h-[520px] relative rounded-3xl overflow-hidden shadow-2xl animate-fade-in">
                 <Image
                     src={activeCollectiviteTab === 'chaud'
                         ? "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=2069&auto=format&fit=crop"

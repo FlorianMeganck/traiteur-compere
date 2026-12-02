@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
 export default function CGV() {
     return (
-        <main className="min-h-screen pt-40 md:pt-48 pb-20 bg-white">
+        <main className="min-h-screen pt-44 md:pt-48 pb-20 bg-white overflow-x-hidden">
             <div className="max-w-3xl mx-auto px-6">
                 <header className="mb-12 text-center">
                     <h1 className="text-4xl font-serif text-black mb-4">Conditions Générales de Vente (CGV)</h1>
@@ -102,7 +102,7 @@ export default function CGV() {
                 </div>
 
                 <div className="mt-16 text-center border-t py-8">
-                    <Link href="/" className="text-gray-500 hover:text-[#D4AF37] transition-colors text-sm uppercase tracking-widest">
+                    <Link href="/" className="text-neutral-600 hover:text-[#927116] transition-colors text-sm uppercase tracking-widest">
                         ← Retour à l&apos;accueil
                     </Link>
                 </div>
