@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
     Sparkles, Plus, Minus, ShoppingCart, X,
     ChefHat, Clock, MapPin, Award, ArrowRight,
-    UtensilsCrossed, CreditCard, Star,
+    UtensilsCrossed, CreditCard, Star, Calendar,
     ChevronLeft, ChevronRight, BookOpen, ChevronDown
 } from "lucide-react";
 
@@ -20,6 +20,25 @@ import {
 } from "../data/menus-fetes";
 import { useCart, CartItem } from "../hooks/useCart";
 import { FESTIVE_FAQ } from "./festive-seo-data";
+
+const REASSURANCE_PILLS = [
+    {
+        icon: ChefHat,
+        label: "Fait maison à l'atelier",
+    },
+    {
+        icon: CreditCard,
+        label: "Acompte 30 % (convives ajustables J-7)",
+    },
+    {
+        icon: Clock,
+        label: "Commande jusqu'à J-4",
+    },
+    {
+        icon: Calendar,
+        label: "Retrait 24, 25, 31 déc. & 1er janv.",
+    },
+];
 
 export default function MenusFetesClient() {
     const { addToCart, addMultipleToCart } = useCart();
@@ -152,7 +171,6 @@ export default function MenusFetesClient() {
     const handleConfirmAddToCart = () => {
         if (!activeFormuleModal) return;
 
-        // Format demandé : "Cresson / Foie gras / Pintadeau / Mousse chocolat"
         const selectedDishesShort: string[] = [];
         const coursesSummaryLines: string[] = [];
 
@@ -324,7 +342,7 @@ export default function MenusFetesClient() {
     };
 
     return (
-        <main className="min-h-screen bg-[#FAF9F6] text-[#111111] font-sans selection:bg-[#D4AF37] selection:text-white pt-44 sm:pt-48 md:pt-52 pb-24 relative overflow-hidden">
+        <main className="min-h-screen bg-[#FAF9F6] text-[#111111] font-sans selection:bg-[#D4AF37] selection:text-white pb-20 sm:pb-24 relative overflow-x-hidden">
 
             {/* Notification de confirmation discrète */}
             <AnimatePresence>
@@ -333,7 +351,7 @@ export default function MenusFetesClient() {
                         initial={{ opacity: 0, y: -20, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -20, scale: 0.95 }}
-                        className="fixed top-36 sm:top-40 left-1/2 -translate-x-1/2 z-[80] w-[92%] max-w-lg bg-black text-white px-5 py-4 rounded-2xl shadow-2xl flex items-center justify-between gap-3 border border-[#D4AF37]/50 backdrop-blur-md"
+                        className="fixed top-36 sm:top-40 left-1/2 -translate-x-1/2 z-[80] w-[92%] max-w-lg bg-black text-white px-4 sm:px-5 py-3.5 sm:py-4 rounded-2xl shadow-2xl flex items-center justify-between gap-3 border border-[#D4AF37]/50 backdrop-blur-md"
                     >
                         <div className="flex items-center gap-3">
                             <span className="w-7 h-7 rounded-full bg-[#D4AF37] text-black flex items-center justify-center font-bold text-xs shrink-0">
@@ -351,21 +369,23 @@ export default function MenusFetesClient() {
 
                         <div className="flex items-center gap-2 shrink-0">
                             <button
+                                type="button"
                                 onClick={() => {
                                     setAddedConfirmation(null);
                                     window.dispatchEvent(new CustomEvent('open-cart-drawer'));
                                 }}
-                                className="bg-[#D4AF37] hover:bg-[#b89528] text-black font-serif font-bold text-xs px-3.5 py-2 rounded-full transition-colors flex items-center gap-1.5 shadow-sm"
+                                className="bg-[#D4AF37] hover:bg-[#b89528] text-black font-serif font-bold text-xs px-3.5 py-2 rounded-full transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
                             >
-                                <ShoppingCart size={13} />
+                                <ShoppingCart size={13} aria-hidden="true" />
                                 <span>Voir le panier</span>
                             </button>
                             <button
+                                type="button"
                                 onClick={() => setAddedConfirmation(null)}
-                                className="text-neutral-400 hover:text-white p-1"
+                                className="text-neutral-400 hover:text-white p-1.5 cursor-pointer"
                                 aria-label="Fermer"
                             >
-                                <X size={16} />
+                                <X size={16} aria-hidden="true" />
                             </button>
                         </div>
                     </motion.div>
@@ -375,35 +395,35 @@ export default function MenusFetesClient() {
             {/* Halo doré décoratif */}
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[550px] bg-gradient-to-b from-[#D4AF37]/10 via-[#D4AF37]/5 to-transparent blur-3xl pointer-events-none -z-10" />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+            <div className="max-w-[1320px] mx-auto px-3.5 sm:px-6 lg:px-8 space-y-10 sm:space-y-14 md:space-y-16">
 
                 {/* ==================================================== */}
-                {/* 1. EN-TÊTE HERO                                      */}
+                {/* 1. EN-TÊTE HERO COMPACT + 4 PILULES DE RÉASSURANCE   */}
                 {/* ==================================================== */}
-                <header className="text-center max-w-4xl mx-auto space-y-6">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#927116] text-[11px] sm:text-xs font-bold uppercase tracking-[0.25em] shadow-xs">
-                        <Sparkles size={13} className="text-[#D4AF37]" />
+                <header className="pt-36 pb-6 md:pt-48 md:pb-10 text-center max-w-4xl mx-auto space-y-3.5 sm:space-y-5">
+                    <div className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#927116] text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] sm:tracking-[0.24em] shadow-2xs">
+                        <Sparkles size={12} className="text-[#D4AF37] shrink-0" aria-hidden="true" />
                         <span>Maison Compère • Depuis 1821 à Saint-Georges-sur-Meuse</span>
                     </div>
 
-                    <h1 className="text-3xl sm:text-5xl md:text-6xl font-serif text-black tracking-tight font-bold leading-tight">
+                    <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif text-black tracking-tight font-bold leading-tight">
                         Menus de Fêtes 2026 :{" "}
                         <span className="block sm:inline">Noël &amp; Réveillon du Nouvel An</span>
                     </h1>
 
-                    <p className="font-serif text-neutral-700 text-base sm:text-lg max-w-3xl mx-auto leading-relaxed">
-                        Tous nos plats de fêtes sont préparés à la commande dans notre atelier de Saint-Georges-sur-Meuse, à partir de produits frais sélectionnés en circuit court — dont les viandes de la Boucherie Otte — et des bûchettes artisanales de la pâtisserie La Pavée. Chaque service vous est remis prêt à réchauffer ou à dresser simplement pour vos tables de fin d&apos;année.
+                    <p className="font-serif text-neutral-700 text-sm sm:text-base md:text-lg max-w-3xl mx-auto leading-snug sm:leading-relaxed">
+                        Préparés à la commande dans notre atelier de Saint-Georges-sur-Meuse, nos menus réunissent produits frais en circuit court, viandes de la Boucherie Otte et bûchettes artisanales de la pâtisserie La Pavée — prêts à réchauffer et à dresser simplement.
                     </p>
 
-                    {/* Double CTA d'Orientation & Ancrages */}
-                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 max-w-md mx-auto">
+                    {/* Double CTA d'orientation compacté */}
+                    <div className="pt-1 grid grid-cols-2 sm:flex sm:flex-row items-center justify-center gap-2 sm:gap-3.5 max-w-md sm:max-w-none mx-auto">
                         <a
                             href="#formules"
                             onClick={(e) => {
                                 e.preventDefault();
                                 document.getElementById('formules')?.scrollIntoView({ behavior: 'smooth' });
                             }}
-                            className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-black hover:bg-[#D4AF37] text-white hover:text-black font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-md hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] text-center"
+                            className="px-3 sm:px-6 py-2.5 sm:py-3 rounded-full bg-black hover:bg-[#D4AF37] text-white hover:text-black font-serif font-bold text-[11px] sm:text-xs uppercase tracking-wide sm:tracking-wider transition-all duration-300 shadow-md hover:shadow-xl text-center whitespace-nowrap"
                         >
                             Découvrir nos 3 Formules
                         </a>
@@ -413,143 +433,50 @@ export default function MenusFetesClient() {
                                 e.preventDefault();
                                 document.getElementById('carte-libre')?.scrollIntoView({ behavior: 'smooth' });
                             }}
-                            className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-white hover:bg-[#FAF8F5] text-neutral-900 border border-[#D4AF37] hover:border-[#927116] font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-[0.98] text-center"
+                            className="px-3 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white hover:bg-[#FAF8F5] text-neutral-900 border border-[#D4AF37] hover:border-[#927116] font-serif font-bold text-[11px] sm:text-xs uppercase tracking-wide sm:tracking-wider transition-all duration-300 shadow-2xs hover:shadow-md text-center whitespace-nowrap"
                         >
                             Composer à la Carte ↓
                         </a>
                     </div>
 
-                    {/* Micro-réassurance sous les boutons */}
-                    <p className="text-xs text-neutral-500 font-sans tracking-wide pt-1">
-                        « Remise de -5 % valable jusqu&apos;au 1er décembre, applicable au versement de l&apos;acompte (30 %) comme au paiement intégral • Retrait à Saint-Georges-sur-Meuse &amp; Livraison sur demande »
-                    </p>
+                    {/* Barre compacte de 4 pilules/badges de réassurance */}
+                    <div
+                        aria-label="Points clés des commandes de fêtes"
+                        className="pt-1.5 grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center justify-center gap-2"
+                    >
+                        {REASSURANCE_PILLS.map((pill) => {
+                            const IconComponent = pill.icon;
+                            return (
+                                <div
+                                    key={pill.label}
+                                    className="bg-white/90 border border-[#D4AF37]/35 rounded-xl sm:rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs font-medium text-neutral-800 shadow-2xs flex items-center justify-center sm:justify-start gap-1.5 leading-tight text-center sm:text-left"
+                                >
+                                    <IconComponent size={13} className="text-[#927116] shrink-0" aria-hidden="true" />
+                                    <span>{pill.label}</span>
+                                </div>
+                            );
+                        })}
+                    </div>
                 </header>
 
                 {/* ==================================================== */}
-                {/* 2. BANDEAU DE RÉASSURANCE EN 2 COLONNES (STYLE PLATS) */}
+                {/* 2. VITRINE DES 3 FORMULES (DÈS LE 1ER SCROLL)        */}
                 {/* ==================================================== */}
-                <section className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
-                    {/* Colonne Gauche (Fond crème / clair) – "Comment commander vos menus de fêtes ?" */}
-                    <div className="lg:col-span-2 bg-[#FAF8F5] p-8 sm:p-10 rounded-3xl shadow-sm border border-neutral-200/90 flex flex-col justify-between">
-                        <div>
-                            <h2 className="text-2xl sm:text-3xl font-serif text-black mb-8 flex items-center gap-3">
-                                <span className="w-8 h-1 bg-[#D4AF37] rounded-full"></span>
-                                Comment commander vos menus de fêtes ?
-                            </h2>
-
-                            <ul className="space-y-6">
-                                <li className="flex items-start gap-4">
-                                    <div className="bg-white p-3 rounded-2xl text-[#927116] border border-[#D4AF37]/30 shadow-xs shrink-0">
-                                        <UtensilsCrossed size={20} />
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-neutral-900 mb-1 text-base">
-                                            Composez vos menus & plats
-                                        </h3>
-                                        <p className="text-neutral-600 text-sm leading-relaxed">
-                                            Choisissez parmi nos 3 formules ou composez votre table librement avec la carte à l&apos;unité.
-                                        </p>
-                                    </div>
-                                </li>
-
-                                <li className="flex items-start gap-4">
-                                    <div className="bg-white p-3 rounded-2xl text-[#927116] border border-[#D4AF37]/30 shadow-xs shrink-0">
-                                        <CreditCard size={20} />
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-neutral-900 mb-1 text-base">
-                                            Acompte de 30 % ou Paiement total
-                                        </h3>
-                                        <p className="text-neutral-600 text-sm leading-relaxed">
-                                            Versez 30 % d&apos;acompte (disponible jusqu&apos;au 10 décembre) pour bloquer votre réservation et vos -5 % tout en gardant vos convives ajustables jusqu&apos;à 7 jours avant le retrait (ajouts post-1er décembre au tarif normal). Le paiement à 100 % fige directement la commande.
-                                        </p>
-                                    </div>
-                                </li>
-
-                                <li className="flex items-start gap-4">
-                                    <div className="bg-white p-3 rounded-2xl text-[#927116] border border-[#D4AF37]/30 shadow-xs shrink-0">
-                                        <Clock size={20} />
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-neutral-900 mb-1 text-base">
-                                            Dates & Délais de réservation
-                                        </h3>
-                                        <p className="text-neutral-600 text-sm leading-relaxed">
-                                            Menus disponibles du 20 décembre au 5 janvier inclus. Commandes acceptées au plus tard 4 jours avant la date de retrait (J-4).
-                                        </p>
-                                    </div>
-                                </li>
-
-                                <li className="flex items-start gap-4">
-                                    <div className="bg-white p-3 rounded-2xl text-[#927116] border border-[#D4AF37]/30 shadow-xs shrink-0">
-                                        <MapPin size={20} />
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-neutral-900 mb-1 text-base">
-                                            Retrait à l&apos;atelier & Livraison
-                                        </h3>
-                                        <p className="text-neutral-600 text-sm leading-relaxed">
-                                            Retrait à notre atelier (Saint-Georges-sur-Meuse, Rue Potay 3) la veille de 14h à 18h ou le jour même de 8h à 12h. Livraison possible si besoin et sur demande. Toutes les consignes nécessaires pour un réchauffage et un dressage soignés vous seront fournies.
-                                        </p>
-                                    </div>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    {/* Colonne Droite (Encart sombre noir & or élégant) – "Offre Réservation Anticipée" */}
-                    <div className="lg:col-span-1 bg-black text-white p-8 sm:p-10 rounded-3xl shadow-xl relative overflow-hidden flex flex-col justify-between border border-[#D4AF37]/40">
-                        {/* Halo doré décoratif */}
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-[#D4AF37]/15 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
-
-                        <div className="relative z-10 flex flex-col items-center text-center space-y-6 my-auto">
-                            {/* Icône étoile dorée / macaron */}
-                            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#927116] p-0.5 shadow-lg">
-                                <div className="w-full h-full rounded-full bg-black flex items-center justify-center text-[#D4AF37]">
-                                    <Star size={30} fill="#D4AF37" />
-                                </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <span className="text-[11px] uppercase tracking-widest font-bold text-[#D4AF37] bg-[#D4AF37]/15 px-3 py-1 rounded-full border border-[#D4AF37]/30">
-                                    Offre Réservation Anticipée
-                                </span>
-                                <h3 className="text-3xl sm:text-4xl font-serif font-bold text-white pt-2 leading-tight">
-                                    -5 % sur toute votre commande de fêtes
-                                </h3>
-                            </div>
-
-                            <p className="text-neutral-300 text-sm leading-relaxed font-light max-w-xs">
-                                Remise de -5 % valable jusqu&apos;au 1er décembre, applicable au versement de l&apos;acompte (30 %) comme au paiement intégral sur l&apos;ensemble des formules et de la carte.
-                            </p>
-                        </div>
-
-                        <div className="relative z-10 mt-6 pt-6 border-t border-white/20 w-full text-center">
-                            <p className="text-neutral-400 text-xs leading-relaxed">
-                                Remise déduite automatiquement dans votre panier. Bloquée sur votre sélection validée avant le 1er décembre (ajouts ultérieurs de convives ou plats au tarif normal).
-                            </p>
-                        </div>
-                    </div>
-                </section>
-
-                {/* ==================================================== */}
-                {/* 3. VITRINE DES 3 FORMULES (CARTES GRAND FORMAT)      */}
-                {/* ==================================================== */}
-                <section id="formules" className="space-y-10 scroll-mt-40 md:scroll-mt-44">
+                <section id="formules" className="space-y-6 sm:space-y-10 scroll-mt-40 md:scroll-mt-44">
                     <div className="text-center max-w-2xl mx-auto">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black text-[#D4AF37] text-xs font-bold uppercase tracking-wider mb-3">
-                            <Award size={14} />
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black text-[#D4AF37] text-xs font-bold uppercase tracking-wider mb-2.5">
+                            <Award size={14} aria-hidden="true" />
                             <span>Menus 4 Services</span>
                         </div>
                         <h2 className="text-3xl sm:text-5xl font-serif text-black font-bold">
                             Nos 3 Formules de Fêtes
                         </h2>
-                        <p className="font-serif italic text-neutral-600 text-sm sm:text-base mt-2">
+                        <p className="font-serif italic text-neutral-600 text-xs sm:text-base mt-1.5">
                             Préparés maison et faciles à réchauffer • Cliquez sur &laquo; Composer ce menu &raquo; pour choisir vos plats
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 items-stretch">
                         {FORMULES_FETES.map((formule) => {
                             return (
                                 <div
@@ -563,28 +490,28 @@ export default function MenusFetesClient() {
                                             handleOpenModal(formule);
                                         }
                                     }}
-                                    className="bg-white rounded-3xl p-8 sm:p-9 border-2 border-neutral-200/90 hover:border-[#D4AF37] shadow-lg hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group relative overflow-hidden cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                                    className="bg-white rounded-3xl p-4 sm:p-7 lg:p-8 border-2 border-neutral-200/90 hover:border-[#D4AF37] shadow-lg hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group relative overflow-hidden cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
                                 >
                                     <div>
                                         {/* Badge et titre */}
-                                        <div className="flex items-center justify-between mb-4">
-                                            <span className="text-xs uppercase font-bold tracking-widest text-[#927116] bg-[#D4AF37]/15 px-3 py-1 rounded-full border border-[#D4AF37]/30">
+                                        <div className="flex items-center justify-between gap-2 mb-3.5">
+                                            <span className="text-[11px] sm:text-xs uppercase font-bold tracking-widest text-[#927116] bg-[#D4AF37]/15 px-3 py-1 rounded-full border border-[#D4AF37]/30">
                                                 {formule.badge}
                                             </span>
-                                            <span className="text-xs font-serif font-bold text-neutral-400 uppercase tracking-wider">
+                                            <span className="text-[11px] sm:text-xs font-serif font-bold text-neutral-400 uppercase tracking-wider">
                                                 {formule.tagline}
                                             </span>
                                         </div>
 
-                                        <h3 className="font-serif text-3xl sm:text-4xl font-bold text-black mb-2 tracking-tight">
+                                        <h3 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-black mb-1.5 tracking-tight">
                                             {formule.title}
                                         </h3>
-                                        <p className="font-serif italic text-sm text-neutral-600 mb-6 min-h-[2.75rem] leading-relaxed">
+                                        <p className="font-serif italic text-xs sm:text-sm text-neutral-600 mb-5 sm:min-h-[2.75rem] leading-relaxed">
                                             {formule.subtitle}
                                         </p>
 
-                                        {/* Tarif harmonieux et raffiné avec badge -5% */}
-                                        <div className="flex items-baseline gap-2 mb-7 pb-6 border-b border-neutral-200">
+                                        {/* Tarif harmonieux */}
+                                        <div className="flex items-baseline gap-2 mb-5 sm:mb-6 pb-4 sm:pb-5 border-b border-neutral-200">
                                             <span className="font-sans font-semibold text-3xl sm:text-4xl text-neutral-900 tracking-tight tabular-nums">
                                                 {formule.price} €
                                             </span>
@@ -598,16 +525,16 @@ export default function MenusFetesClient() {
                                             )}
                                         </div>
 
-                                        {/* Décomposition des services avec espacement aéré */}
-                                        <div className="space-y-4 mb-8">
+                                        {/* Décomposition des services */}
+                                        <div className="space-y-3 sm:space-y-3.5 mb-6 sm:mb-7">
                                             <p className="text-[11px] uppercase tracking-wider font-bold text-neutral-400">
                                                 Composition du menu :
                                             </p>
 
                                             {formule.steps.map((st, sIdx) => (
-                                                 <div key={sIdx} className="bg-[#FAF9F6] p-4 rounded-2xl border border-neutral-200/80 shadow-2xs">
-                                                    <p className="font-bold text-sm text-neutral-900 flex items-center gap-2 mb-1.5">
-                                                        <span className="w-2 h-2 rounded-full bg-[#D4AF37] shrink-0" />
+                                                <div key={sIdx} className="bg-[#FAF9F6] p-3.5 sm:p-4 rounded-2xl border border-neutral-200/80 shadow-2xs">
+                                                    <p className="font-bold text-sm text-neutral-900 flex items-center gap-2 mb-1">
+                                                        <span className="w-2 h-2 rounded-full bg-[#D4AF37] shrink-0" aria-hidden="true" />
                                                         <span>{st.stepTitle}</span>
                                                     </p>
                                                     <p className="text-xs sm:text-[13px] text-neutral-700 font-serif italic pl-4 leading-relaxed">
@@ -621,18 +548,18 @@ export default function MenusFetesClient() {
                                     </div>
 
                                     {/* Bouton CTA sous chaque formule */}
-                                    <div className="pt-2">
+                                    <div className="pt-1">
                                         <button
                                             type="button"
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 handleOpenModal(formule);
                                             }}
-                                            className="w-full bg-black hover:bg-[#D4AF37] text-white hover:text-black py-4.5 px-6 rounded-full font-serif font-bold text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 shadow-md hover:shadow-xl flex items-center justify-center gap-2.5 cursor-pointer"
+                                            className="w-full bg-black hover:bg-[#D4AF37] text-white hover:text-black py-4 px-5 sm:px-6 rounded-full font-serif font-bold text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 shadow-md hover:shadow-xl flex items-center justify-center gap-2.5 cursor-pointer"
                                         >
-                                            <ChefHat size={18} />
+                                            <ChefHat size={18} aria-hidden="true" />
                                             <span>Composer ce menu</span>
-                                            <ArrowRight size={16} className="group-hover:translate-x-1.5 transition-transform" />
+                                            <ArrowRight size={16} className="group-hover:translate-x-1.5 transition-transform" aria-hidden="true" />
                                         </button>
                                     </div>
                                 </div>
@@ -641,8 +568,8 @@ export default function MenusFetesClient() {
                     </div>
 
                     {/* Passerelle de transition vers la carte libre */}
-                    <div className="mt-12 text-center bg-[#FAF8F5] border border-[#D4AF37]/35 rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto shadow-xs">
-                        <p className="font-serif italic text-neutral-800 text-base sm:text-lg mb-3">
+                    <div className="mt-8 sm:mt-10 text-center bg-[#FAF8F5] border border-[#D4AF37]/35 rounded-2xl p-4 sm:p-7 max-w-2xl mx-auto shadow-xs">
+                        <p className="font-serif italic text-neutral-800 text-sm sm:text-lg mb-2.5">
                             &ldquo;Vous préférez composer votre repas sur-mesure ou ajouter des portions supplémentaires ?&rdquo;
                         </p>
                         <a
@@ -659,62 +586,175 @@ export default function MenusFetesClient() {
                 </section>
 
                 {/* ==================================================== */}
+                {/* 3. BLOC EXPLICATIF : COMMENT COMMANDER VOS MENUS ?   */}
+                {/* ==================================================== */}
+                <section
+                    id="comment-commander"
+                    aria-labelledby="heading-comment-commander"
+                    className={isEarlyBirdActive ? "grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch" : "block"}
+                >
+                    <div className={`${isEarlyBirdActive ? "lg:col-span-2" : "w-full"} bg-[#FAF8F5] p-4 sm:p-8 md:p-10 rounded-3xl shadow-sm border border-neutral-200/90 flex flex-col justify-between`}>
+                        <div>
+                            <h2 id="heading-comment-commander" className="text-2xl sm:text-3xl font-serif text-black mb-6 sm:mb-8 flex items-center gap-3">
+                                <span className="w-7 sm:w-8 h-1 bg-[#D4AF37] rounded-full shrink-0" aria-hidden="true"></span>
+                                <span>Comment commander vos menus de fêtes ?</span>
+                            </h2>
+
+                            <ul className={isEarlyBirdActive ? "space-y-6" : "grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6"}>
+                                <li className="flex items-start gap-3.5 sm:gap-4">
+                                    <div className="bg-white p-2.5 sm:p-3 rounded-2xl text-[#927116] border border-[#D4AF37]/30 shadow-xs shrink-0">
+                                        <UtensilsCrossed size={20} aria-hidden="true" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-neutral-900 mb-1 text-sm sm:text-base">
+                                            Composez vos menus &amp; plats
+                                        </h3>
+                                        <p className="text-neutral-600 text-xs sm:text-sm leading-relaxed">
+                                            Choisissez parmi nos 3 formules ou composez votre table librement avec la carte à l&apos;unité.
+                                        </p>
+                                    </div>
+                                </li>
+
+                                <li className="flex items-start gap-3.5 sm:gap-4">
+                                    <div className="bg-white p-2.5 sm:p-3 rounded-2xl text-[#927116] border border-[#D4AF37]/30 shadow-xs shrink-0">
+                                        <CreditCard size={20} aria-hidden="true" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-neutral-900 mb-1 text-sm sm:text-base">
+                                            Acompte de 30 % ou Paiement total
+                                        </h3>
+                                        <p className="text-neutral-600 text-xs sm:text-sm leading-relaxed">
+                                            {isEarlyBirdActive
+                                                ? "Versez 30 % d'acompte (disponible jusqu'au 10 décembre) pour bloquer votre réservation et vos -5 % tout en gardant vos convives ajustables jusqu'à 7 jours avant le retrait, ou réglez à 100 %."
+                                                : "Versez 30 % d'acompte (disponible jusqu'au 10 décembre) pour bloquer votre réservation tout en gardant vos convives ajustables jusqu'à 7 jours avant le retrait, ou réglez à 100 %."}
+                                        </p>
+                                    </div>
+                                </li>
+
+                                <li className="flex items-start gap-3.5 sm:gap-4">
+                                    <div className="bg-white p-2.5 sm:p-3 rounded-2xl text-[#927116] border border-[#D4AF37]/30 shadow-xs shrink-0">
+                                        <Clock size={20} aria-hidden="true" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-neutral-900 mb-1 text-sm sm:text-base">
+                                            Dates &amp; Délais de réservation
+                                        </h3>
+                                        <p className="text-neutral-600 text-xs sm:text-sm leading-relaxed">
+                                            Menus disponibles du 20 décembre au 5 janvier inclus. Commandes acceptées au plus tard 4 jours avant la date de retrait (J-4).
+                                        </p>
+                                    </div>
+                                </li>
+
+                                <li className="flex items-start gap-3.5 sm:gap-4">
+                                    <div className="bg-white p-2.5 sm:p-3 rounded-2xl text-[#927116] border border-[#D4AF37]/30 shadow-xs shrink-0">
+                                        <MapPin size={20} aria-hidden="true" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-neutral-900 mb-1 text-sm sm:text-base">
+                                            Retrait à l&apos;atelier &amp; Livraison
+                                        </h3>
+                                        <p className="text-neutral-600 text-xs sm:text-sm leading-relaxed">
+                                            Retrait à notre atelier (Saint-Georges-sur-Meuse, Rue Potay 3) la veille de 14h à 18h ou le jour même de 8h à 12h. Livraison possible si besoin et sur demande. Toutes les consignes nécessaires pour un réchauffage et un dressage soignés vous seront fournies.
+                                        </p>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    {/* Encart sombre « Offre Réservation Anticipée : -5 % » rendu uniquement tant que la promo est active */}
+                    {isEarlyBirdActive && (
+                        <div className="lg:col-span-1 bg-black text-white p-6 sm:p-10 rounded-3xl shadow-xl relative overflow-hidden flex flex-col justify-between border border-[#D4AF37]/40">
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-[#D4AF37]/15 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
+
+                            <div className="relative z-10 flex flex-col items-center text-center space-y-6 my-auto">
+                                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#927116] p-0.5 shadow-lg">
+                                    <div className="w-full h-full rounded-full bg-black flex items-center justify-center text-[#D4AF37]">
+                                        <Star size={30} fill="#D4AF37" aria-hidden="true" />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <span className="text-[11px] uppercase tracking-widest font-bold text-[#D4AF37] bg-[#D4AF37]/15 px-3 py-1 rounded-full border border-[#D4AF37]/30">
+                                        Offre Réservation Anticipée
+                                    </span>
+                                    <h3 className="text-3xl sm:text-4xl font-serif font-bold text-white pt-2 leading-tight">
+                                        -5 % sur toute votre commande de fêtes
+                                    </h3>
+                                </div>
+
+                                <p className="text-neutral-300 text-sm leading-relaxed font-light max-w-xs">
+                                    Remise de -5 % valable jusqu&apos;au 1er décembre, applicable au versement de l&apos;acompte (30 %) comme au paiement intégral sur l&apos;ensemble des formules et de la carte.
+                                </p>
+                            </div>
+
+                            <div className="relative z-10 mt-6 pt-6 border-t border-white/20 w-full text-center">
+                                <p className="text-neutral-400 text-xs leading-relaxed">
+                                    Remise déduite automatiquement dans votre panier. Bloquée sur votre sélection validée avant le 1er décembre.
+                                </p>
+                            </div>
+                        </div>
+                    )}
+                </section>
+
+                {/* ==================================================== */}
                 {/* 4. SECTION "LIVRET DE TABLE / MENU TOURNANT"         */}
                 {/* ==================================================== */}
-                <section id="carte-libre" className="pt-10 space-y-8 border-t border-neutral-200 scroll-mt-40 md:scroll-mt-44">
+                <section id="carte-libre" className="pt-8 sm:pt-10 space-y-6 sm:space-y-8 border-t border-neutral-200 scroll-mt-40 md:scroll-mt-44">
                     {/* En-tête de section */}
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                    <div className={`flex flex-col ${isEarlyBirdActive ? "md:flex-row md:items-end justify-between" : "items-center text-center"} gap-6`}>
                         <div>
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/15 text-[#927116] text-xs font-bold uppercase tracking-wider mb-2">
-                                <BookOpen size={14} />
+                                <BookOpen size={14} aria-hidden="true" />
                                 <span>Livret de table • Carte à l&apos;unité</span>
                             </div>
                             <h2 className="text-3xl sm:text-4xl font-serif text-black font-bold">
                                 Le Livret de Table
                             </h2>
-                            <p className="font-serif italic text-neutral-600 text-sm sm:text-base mt-1">
+                            <p className="font-serif italic text-neutral-600 text-xs sm:text-base mt-1">
                                 Tournez les pages de notre carte et composez librement votre repas à la pièce ou à la portion.
                             </p>
                         </div>
 
-                        {/* Remise -5% rappel carte */}
-                        <div className="bg-black text-white px-5 py-3 rounded-2xl border border-[#D4AF37]/40 flex items-center gap-3 shrink-0 shadow-sm">
-                            <span className="text-[#D4AF37] text-xl">✨</span>
-                            <div className="text-xs">
-                                <p className="font-bold text-[#D4AF37]">Remise de -5 % Early Bird également sur la carte</p>
-                                <p className="text-neutral-400">Valable jusqu&apos;au 1er décembre (applicable à l&apos;acompte de 30 % comme au paiement intégral).</p>
+                        {isEarlyBirdActive && (
+                            <div className="bg-black text-white px-5 py-3 rounded-2xl border border-[#D4AF37]/40 flex items-center gap-3 shrink-0 shadow-sm">
+                                <span className="text-[#D4AF37] text-xl" aria-hidden="true">✨</span>
+                                <div className="text-xs text-left">
+                                    <p className="font-bold text-[#D4AF37]">Remise de -5 % Early Bird également sur la carte</p>
+                                    <p className="text-neutral-400">Valable jusqu&apos;au 1er décembre (applicable à l&apos;acompte de 30 % comme au paiement intégral).</p>
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
 
                     {/* LE CONTENEUR LIVRET DE TABLE */}
-                    <div className="relative max-w-4xl mx-auto">
+                    <div className="relative max-w-5xl mx-auto">
                         {/* Flèches latérales desktop (pour tourner les pages d'un clic) */}
                         <button
                             type="button"
                             onClick={() => goToBookletPage(activeBookletPage - 1)}
                             disabled={activeBookletPage === 1}
-                            className={`hidden lg:flex absolute -left-14 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full items-center justify-center border transition-all z-20 ${
+                            className={`hidden xl:flex absolute -left-14 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full items-center justify-center border transition-all z-20 ${
                                 activeBookletPage === 1
                                     ? "bg-white/40 border-neutral-200 text-neutral-300 cursor-not-allowed"
-                                    : "bg-white hover:bg-black text-neutral-800 hover:text-white border-[#D4AF37]/40 hover:border-black shadow-md hover:scale-105 active:scale-95"
+                                    : "bg-white hover:bg-black text-neutral-800 hover:text-white border-[#D4AF37]/40 hover:border-black shadow-md hover:scale-105 active:scale-95 cursor-pointer"
                             }`}
                             aria-label="Page précédente"
                         >
-                            <ChevronLeft size={20} />
+                            <ChevronLeft size={20} aria-hidden="true" />
                         </button>
                         <button
                             type="button"
                             onClick={() => goToBookletPage(activeBookletPage + 1)}
                             disabled={activeBookletPage === BOOKLET_PAGES.length}
-                            className={`hidden lg:flex absolute -right-14 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full items-center justify-center border transition-all z-20 ${
+                            className={`hidden xl:flex absolute -right-14 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full items-center justify-center border transition-all z-20 ${
                                 activeBookletPage === BOOKLET_PAGES.length
                                     ? "bg-white/40 border-neutral-200 text-neutral-300 cursor-not-allowed"
-                                    : "bg-white hover:bg-black text-neutral-800 hover:text-white border-[#D4AF37]/40 hover:border-black shadow-md hover:scale-105 active:scale-95"
+                                    : "bg-white hover:bg-black text-neutral-800 hover:text-white border-[#D4AF37]/40 hover:border-black shadow-md hover:scale-105 active:scale-95 cursor-pointer"
                             }`}
                             aria-label="Page suivante"
                         >
-                            <ChevronRight size={20} />
+                            <ChevronRight size={20} aria-hidden="true" />
                         </button>
 
                         {/* Livret Cartonné Central - Style Porte-menu gastronomique */}
@@ -731,7 +771,7 @@ export default function MenusFetesClient() {
                                             key={page.pageNumber}
                                             type="button"
                                             onClick={() => goToBookletPage(page.pageNumber)}
-                                            className={`group relative px-1 sm:px-2.5 py-2 sm:py-2.5 rounded-t-xl text-[10px] sm:text-xs md:text-sm font-serif font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 text-center -mb-px w-full ${
+                                            className={`group relative px-1 sm:px-2.5 py-2.5 rounded-t-xl text-[10px] sm:text-xs md:text-sm font-serif font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 text-center -mb-px w-full cursor-pointer ${
                                                 isActive
                                                     ? "bg-[#FAF8F5] text-black border-t-2 border-l border-r border-[#D4AF37]/50 shadow-sm"
                                                     : "text-neutral-500 hover:text-neutral-900 hover:bg-white/40"
@@ -742,7 +782,6 @@ export default function MenusFetesClient() {
                                             </span>
                                             <span className="truncate">{page.tabShort}</span>
 
-                                            {/* Badge compte de sélection sur cette page */}
                                             {pageCount > 0 && (
                                                 <span className="inline-flex items-center justify-center min-w-[15px] sm:min-w-[18px] h-3.5 sm:h-[18px] px-1 rounded-full text-[9px] sm:text-[10px] font-sans font-bold bg-[#D4AF37] text-black shadow-2xs shrink-0">
                                                     {pageCount}
@@ -753,23 +792,22 @@ export default function MenusFetesClient() {
                                 })}
                             </div>
 
-                            {/* Corps du livret : Feuille de menu intérieure ivoire chaud (#FAF8F5) avec encadrement double bordure et coins d'ornement */}
-                            <div className="p-3 sm:p-6 md:p-8 bg-[#F4EFE6]/80">
-                                <div className="bg-[#FAF8F5] rounded-2xl border border-[#D4AF37]/45 p-2 sm:p-2.5 shadow-[0_4px_25px_rgba(20,20,10,0.05)] relative">
-                                    {/* Deuxième filet doré intérieur en retrait de 6 à 8px (border-[#D4AF37]/40) */}
-                                    <div className="border border-[#D4AF37]/40 rounded-xl p-4 sm:p-7 md:p-9 relative">
+                            {/* Corps du livret : Feuille de menu intérieure ivoire chaud (#FAF8F5) */}
+                            <div className="p-2 sm:p-6 md:p-8 bg-[#F4EFE6]/80">
+                                <div className="bg-[#FAF8F5] rounded-2xl border border-[#D4AF37]/45 p-1.5 sm:p-2.5 shadow-[0_4px_25px_rgba(20,20,10,0.05)] relative">
+                                    {/* Deuxième filet doré intérieur */}
+                                    <div className="border border-[#D4AF37]/40 rounded-xl p-3.5 sm:p-7 md:p-9 relative">
 
-                                        {/* Mini ornements et angles biseautés dorés aux 4 coins (esprit flyer physique) */}
-                                        <div className="absolute top-2.5 left-2.5 w-4 h-4 border-t-2 border-l-2 border-[#D4AF37] pointer-events-none" />
-                                        <div className="absolute top-2.5 right-2.5 w-4 h-4 border-t-2 border-r-2 border-[#D4AF37] pointer-events-none" />
-                                        <div className="absolute bottom-2.5 left-2.5 w-4 h-4 border-b-2 border-l-2 border-[#D4AF37] pointer-events-none" />
-                                        <div className="absolute bottom-2.5 right-2.5 w-4 h-4 border-b-2 border-r-2 border-[#D4AF37] pointer-events-none" />
+                                        {/* Mini ornements aux 4 coins */}
+                                        <div className="absolute top-2 left-2 w-3.5 h-3.5 sm:w-4 sm:h-4 border-t-2 border-l-2 border-[#D4AF37] pointer-events-none" aria-hidden="true" />
+                                        <div className="absolute top-2 right-2 w-3.5 h-3.5 sm:w-4 sm:h-4 border-t-2 border-r-2 border-[#D4AF37] pointer-events-none" aria-hidden="true" />
+                                        <div className="absolute bottom-2 left-2 w-3.5 h-3.5 sm:w-4 sm:h-4 border-b-2 border-l-2 border-[#D4AF37] pointer-events-none" aria-hidden="true" />
+                                        <div className="absolute bottom-2 right-2 w-3.5 h-3.5 sm:w-4 sm:h-4 border-b-2 border-r-2 border-[#D4AF37] pointer-events-none" aria-hidden="true" />
 
-                                        {/* Petits angles biseautés / losanges d'angle */}
-                                        <span className="absolute top-1.5 left-1.5 text-[8px] text-[#927116] select-none pointer-events-none">❖</span>
-                                        <span className="absolute top-1.5 right-1.5 text-[8px] text-[#927116] select-none pointer-events-none">❖</span>
-                                        <span className="absolute bottom-1.5 left-1.5 text-[8px] text-[#927116] select-none pointer-events-none">❖</span>
-                                        <span className="absolute bottom-1.5 right-1.5 text-[8px] text-[#927116] select-none pointer-events-none">❖</span>
+                                        <span className="absolute top-1 left-1 text-[8px] text-[#927116] select-none pointer-events-none" aria-hidden="true">❖</span>
+                                        <span className="absolute top-1 right-1 text-[8px] text-[#927116] select-none pointer-events-none" aria-hidden="true">❖</span>
+                                        <span className="absolute bottom-1 left-1 text-[8px] text-[#927116] select-none pointer-events-none" aria-hidden="true">❖</span>
+                                        <span className="absolute bottom-1 right-1 text-[8px] text-[#927116] select-none pointer-events-none" aria-hidden="true">❖</span>
 
                                         {/* Animation de page avec support swipe horizontal */}
                                         <AnimatePresence mode="wait" custom={bookletSlideDirection}>
@@ -808,11 +846,11 @@ export default function MenusFetesClient() {
                                                 className="touch-pan-y"
                                             >
                                                 {/* En-tête de la page */}
-                                                <div className="text-center mb-8 pb-5 border-b border-[#D4AF37]/20">
-                                                    <span className="text-[10px] font-bold tracking-[0.25em] uppercase text-[#927116]">
-                                                        Maison Compère • Réveillons & Fêtes 2026
+                                                <div className="text-center mb-6 sm:mb-8 pb-4 sm:pb-5 border-b border-[#D4AF37]/20">
+                                                    <span className="text-[10px] font-bold tracking-[0.22em] sm:tracking-[0.25em] uppercase text-[#927116]">
+                                                        Maison Compère • Réveillons &amp; Fêtes 2026
                                                     </span>
-                                                    <h3 className="font-serif text-2xl sm:text-3xl font-bold text-neutral-900 mt-1 tracking-tight">
+                                                    <h3 className="font-serif text-xl sm:text-3xl font-bold text-neutral-900 mt-1 tracking-tight">
                                                         {currentBookletPage.pageTitle}
                                                     </h3>
                                                     <p className="font-serif italic text-xs sm:text-sm text-neutral-600 mt-1.5 max-w-lg mx-auto">
@@ -820,18 +858,17 @@ export default function MenusFetesClient() {
                                                     </p>
                                                 </div>
 
-                                                {/* Sous-sections et mets sous forme de lignes élégantes horizontales */}
-                                                <div className="space-y-8">
+                                                {/* Sous-sections et mets */}
+                                                <div className="space-y-7 sm:space-y-8">
                                                     {currentBookletPage.subsections.map((sub, sIdx) => (
-                                                        <div key={sIdx} className="space-y-3">
-                                                            {/* Intertitre de service façon restaurant gastronomique : lettres capitales espacées avec tirets et filets dorés fins */}
-                                                            <div className="text-center my-6">
-                                                                <div className="flex items-center justify-center gap-3">
-                                                                    <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF37]/50 to-[#D4AF37] flex-1 max-w-[50px] sm:max-w-[90px]" />
-                                                                    <h4 className="font-serif font-bold text-xs sm:text-sm text-neutral-900 tracking-[0.22em] uppercase">
+                                                        <div key={sIdx} className="space-y-2.5 sm:space-y-3">
+                                                            <div className="text-center my-5 sm:my-6">
+                                                                <div className="flex items-center justify-center gap-2.5 sm:gap-3">
+                                                                    <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF37]/50 to-[#D4AF37] flex-1 max-w-[40px] sm:max-w-[90px]" aria-hidden="true" />
+                                                                    <h4 className="font-serif font-bold text-xs sm:text-sm text-neutral-900 tracking-[0.18em] sm:tracking-[0.22em] uppercase">
                                                                         — {sub.subtitle} —
                                                                     </h4>
-                                                                    <div className="h-px bg-gradient-to-l from-transparent via-[#D4AF37]/50 to-[#D4AF37] flex-1 max-w-[50px] sm:max-w-[90px]" />
+                                                                    <div className="h-px bg-gradient-to-l from-transparent via-[#D4AF37]/50 to-[#D4AF37] flex-1 max-w-[40px] sm:max-w-[90px]" aria-hidden="true" />
                                                                 </div>
                                                                 {sub.note && (
                                                                     <p className="text-[11px] text-[#927116] font-serif italic mt-1 tracking-wide">
@@ -840,7 +877,6 @@ export default function MenusFetesClient() {
                                                                 )}
                                                             </div>
 
-                                                            {/* Lignes de mets façon restaurant étoilé */}
                                                             <div className="divide-y divide-neutral-200/60">
                                                                 {sub.dishes.map((dish) => {
                                                                     const qty = getBookletDishQty(dish.id);
@@ -849,14 +885,13 @@ export default function MenusFetesClient() {
                                                                     return (
                                                                         <div
                                                                             key={dish.id}
-                                                                            className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 px-3 sm:px-4 rounded-xl transition-all duration-200 ${
+                                                                            className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 py-3 sm:py-3.5 px-2 sm:px-4 rounded-xl transition-all duration-200 ${
                                                                                 isSelected
                                                                                     ? "bg-[#D4AF37]/10 border border-[#D4AF37]/35 shadow-2xs"
                                                                                     : "hover:bg-white/80 border border-transparent"
                                                                             }`}
                                                                         >
-                                                                            {/* Intitulé et description en italique fin */}
-                                                                            <div className="flex-1 pr-3">
+                                                                            <div className="flex-1 sm:pr-3">
                                                                                 <h5 className="font-serif font-semibold text-base sm:text-lg text-neutral-900 group-hover:text-[#927116] transition-colors leading-snug">
                                                                                     {dish.title}
                                                                                 </h5>
@@ -867,7 +902,6 @@ export default function MenusFetesClient() {
                                                                                 )}
                                                                             </div>
 
-                                                                            {/* Prix sobre & Mini-compteur compact */}
                                                                             <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-neutral-200/40">
                                                                                 <div className="text-right">
                                                                                     <span className="font-serif font-bold text-base sm:text-lg text-neutral-900">
@@ -878,15 +912,14 @@ export default function MenusFetesClient() {
                                                                                     </span>
                                                                                 </div>
 
-                                                                                {/* Mini-compteur [ – ] Q [ + ] ou bouton sobre [ + Choisir ] */}
                                                                                 {qty === 0 ? (
                                                                                     <button
                                                                                         type="button"
                                                                                         onClick={() => setBookletDishQty(dish.id, 1)}
-                                                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-serif font-bold text-neutral-800 bg-white hover:bg-black hover:text-white border border-[#D4AF37]/50 shadow-2xs transition-all duration-200"
+                                                                                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-serif font-bold text-neutral-800 bg-white hover:bg-black hover:text-white border border-[#D4AF37]/50 shadow-2xs transition-all duration-200 cursor-pointer"
                                                                                         aria-label={`Choisir ${dish.title}`}
                                                                                     >
-                                                                                        <Plus size={13} className="text-[#927116] group-hover:text-white" />
+                                                                                        <Plus size={13} className="text-[#927116] group-hover:text-white" aria-hidden="true" />
                                                                                         <span>Choisir</span>
                                                                                     </button>
                                                                                 ) : (
@@ -894,10 +927,10 @@ export default function MenusFetesClient() {
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => setBookletDishQty(dish.id, -1)}
-                                                                                            className="w-6 h-6 rounded-full bg-[#FAF9F6] hover:bg-neutral-100 text-neutral-700 flex items-center justify-center font-bold text-xs transition-colors"
-                                                                                            aria-label="Diminuer la quantité"
+                                                                                            className="w-7 h-7 rounded-full bg-[#FAF9F6] hover:bg-neutral-100 text-neutral-700 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer"
+                                                                                            aria-label={`Diminuer la quantité de ${dish.title}`}
                                                                                         >
-                                                                                            <Minus size={11} />
+                                                                                            <Minus size={11} aria-hidden="true" />
                                                                                         </button>
                                                                                         <span className="font-bold text-xs text-black w-6 text-center font-serif">
                                                                                             {qty}
@@ -905,10 +938,10 @@ export default function MenusFetesClient() {
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => setBookletDishQty(dish.id, 1)}
-                                                                                            className="w-6 h-6 rounded-full bg-black hover:bg-[#927116] text-white flex items-center justify-center font-bold text-xs transition-colors"
-                                                                                            aria-label="Augmenter la quantité"
+                                                                                            className="w-7 h-7 rounded-full bg-black hover:bg-[#927116] text-white flex items-center justify-center font-bold text-xs transition-colors cursor-pointer"
+                                                                                            aria-label={`Augmenter la quantité de ${dish.title}`}
                                                                                         >
-                                                                                            <Plus size={11} />
+                                                                                            <Plus size={11} aria-hidden="true" />
                                                                                         </button>
                                                                                     </div>
                                                                                 )}
@@ -921,9 +954,8 @@ export default function MenusFetesClient() {
                                                     ))}
                                                 </div>
 
-                                                {/* Mention sobre en bas de page (ex. Page 4) */}
                                                 {currentBookletPage.footnote && (
-                                                    <div className="mt-8 pt-4 border-t border-[#D4AF37]/30 text-center">
+                                                    <div className="mt-7 sm:mt-8 pt-4 border-t border-[#D4AF37]/30 text-center">
                                                         <p className="font-serif italic text-xs sm:text-sm text-neutral-700 font-medium">
                                                             « {currentBookletPage.footnote} »
                                                         </p>
@@ -936,16 +968,15 @@ export default function MenusFetesClient() {
                             </div>
 
                             {/* Bas du Livret : Numérotation & Boutons de navigation */}
-                            <div className="bg-[#ECE6DA] border-t border-[#D4AF37]/25 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-                                {/* Bouton Précédent */}
+                            <div className="bg-[#ECE6DA] border-t border-[#D4AF37]/25 px-3.5 sm:px-8 py-3.5 flex items-center justify-between gap-2 sm:gap-4">
                                 <div className="w-1/3 text-left">
                                     {activeBookletPage > 1 ? (
                                         <button
                                             type="button"
                                             onClick={() => goToBookletPage(activeBookletPage - 1)}
-                                            className="inline-flex items-center gap-1.5 text-xs font-serif font-bold text-neutral-700 hover:text-black transition-colors px-2.5 py-1.5 rounded-lg hover:bg-white/60"
+                                            className="inline-flex items-center gap-1 sm:gap-1.5 text-xs font-serif font-bold text-neutral-700 hover:text-black transition-colors px-2 py-1.5 rounded-lg hover:bg-white/60 cursor-pointer"
                                         >
-                                            <ChevronLeft size={16} />
+                                            <ChevronLeft size={16} aria-hidden="true" />
                                             <span className="hidden sm:inline">
                                                 {currentBookletPage.prevPageTitle ? currentBookletPage.prevPageTitle : "Précédent"}
                                             </span>
@@ -956,10 +987,9 @@ export default function MenusFetesClient() {
                                     )}
                                 </div>
 
-                                {/* Rappel du numéro de page & points */}
                                 <div className="w-1/3 flex flex-col items-center justify-center text-center">
-                                    <span className="font-serif text-xs text-neutral-700 font-bold tracking-wider">
-                                        — Page {activeBookletPage} sur {BOOKLET_PAGES.length} —
+                                    <span className="font-serif text-[11px] sm:text-xs text-neutral-700 font-bold tracking-wider whitespace-nowrap">
+                                        Page {activeBookletPage} / {BOOKLET_PAGES.length}
                                     </span>
                                     <div className="flex items-center gap-1.5 mt-1">
                                         {BOOKLET_PAGES.map((p) => (
@@ -967,7 +997,7 @@ export default function MenusFetesClient() {
                                                 key={p.pageNumber}
                                                 type="button"
                                                 onClick={() => goToBookletPage(p.pageNumber)}
-                                                className={`h-1.5 rounded-full transition-all ${
+                                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
                                                     p.pageNumber === activeBookletPage
                                                         ? "w-4 bg-[#927116]"
                                                         : "w-1.5 bg-neutral-300 hover:bg-neutral-400"
@@ -978,19 +1008,18 @@ export default function MenusFetesClient() {
                                     </div>
                                 </div>
 
-                                {/* Bouton Suivant */}
                                 <div className="w-1/3 text-right">
                                     {activeBookletPage < BOOKLET_PAGES.length ? (
                                         <button
                                             type="button"
                                             onClick={() => goToBookletPage(activeBookletPage + 1)}
-                                            className="inline-flex items-center gap-1.5 text-xs font-serif font-bold text-neutral-900 hover:text-[#927116] transition-colors px-2.5 py-1.5 rounded-lg hover:bg-white/60 ml-auto"
+                                            className="inline-flex items-center gap-1 sm:gap-1.5 text-xs font-serif font-bold text-neutral-900 hover:text-[#927116] transition-colors px-2 py-1.5 rounded-lg hover:bg-white/60 ml-auto cursor-pointer"
                                         >
                                             <span className="hidden sm:inline">
                                                 {currentBookletPage.nextPageTitle ? `${currentBookletPage.nextPageTitle}` : "Suivant"}
                                             </span>
                                             <span className="sm:hidden">Suiv.</span>
-                                            <ChevronRight size={16} />
+                                            <ChevronRight size={16} aria-hidden="true" />
                                         </button>
                                     ) : (
                                         <div />
@@ -1000,11 +1029,10 @@ export default function MenusFetesClient() {
                         </div>
 
                         {/* ENCART RÉCAPITULATIF & AJOUT GLOBAL (SOUS LE LIVRET) */}
-                        <div className="mt-6 bg-gradient-to-r from-neutral-950 via-neutral-900 to-black text-white p-6 sm:p-7 rounded-3xl border border-[#D4AF37]/40 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-                            {/* Récapitulatif en temps réel */}
+                        <div className="mt-5 sm:mt-6 bg-gradient-to-r from-neutral-950 via-neutral-900 to-black text-white p-4 sm:p-7 rounded-3xl border border-[#D4AF37]/40 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
                             <div className="space-y-2.5 flex-1 min-w-0">
                                 <div className="flex items-center gap-2 text-[#D4AF37] text-xs font-bold uppercase tracking-wider">
-                                    <Sparkles size={14} />
+                                    <Sparkles size={14} aria-hidden="true" />
                                     <span>Votre sélection du livret</span>
                                 </div>
 
@@ -1014,7 +1042,6 @@ export default function MenusFetesClient() {
                                     </p>
                                 ) : (
                                     <div className="space-y-2.5">
-                                        {/* Liste exhaustive et détaillée des choix du client avec quantités exactes sous forme de badges élégants */}
                                         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 max-h-28 overflow-y-auto pr-1 scrollbar-thin">
                                             {selectedBookletDishes.map(({ dish, qty }) => (
                                                 <span
@@ -1027,7 +1054,6 @@ export default function MenusFetesClient() {
                                             ))}
                                         </div>
 
-                                        {/* Remise Early Bird */}
                                         {isEarlyBirdActive && (
                                             <div className="inline-flex items-center gap-1.5 text-xs text-[#D4AF37] font-medium bg-[#D4AF37]/15 border border-[#D4AF37]/30 px-2.5 py-0.5 rounded-full">
                                                 <span>✨ Remise Early Bird -5 % incluse (-{bookletDiscountAmount.toLocaleString("fr-BE", { minimumFractionDigits: 2 })} €)</span>
@@ -1037,8 +1063,7 @@ export default function MenusFetesClient() {
                                 )}
                             </div>
 
-                            {/* Prix total & Bouton d'action principal dynamique */}
-                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-5 shrink-0 pt-4 md:pt-0 border-t md:border-t-0 border-neutral-800">
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-5 shrink-0 pt-4 md:pt-0 border-t md:border-t-0 border-neutral-800">
                                 <div className="text-left sm:text-right">
                                     <div className="text-xs text-neutral-400 font-medium">Total sélection</div>
                                     <div className="flex items-baseline gap-2 sm:justify-end">
@@ -1060,13 +1085,13 @@ export default function MenusFetesClient() {
                                     type="button"
                                     onClick={handleAddAllBookletItems}
                                     disabled={totalBookletItemsCount === 0}
-                                    className={`px-6 sm:px-7 py-3.5 rounded-full font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2.5 shadow-md ${
+                                    className={`px-5 sm:px-7 py-3.5 rounded-full font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2.5 shadow-md ${
                                         totalBookletItemsCount > 0
                                             ? "bg-[#D4AF37] hover:bg-[#F3E5AB] text-black cursor-pointer hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
                                             : "bg-neutral-800 text-neutral-500 border border-neutral-700 cursor-not-allowed"
                                     }`}
                                 >
-                                    <ShoppingCart size={15} />
+                                    <ShoppingCart size={15} aria-hidden="true" />
                                     <span>
                                         {totalBookletItemsCount > 0
                                             ? `Ajouter la sélection au panier (${totalBookletItemsCount} ${totalBookletItemsCount > 1 ? "mets" : "met"}) — ${finalBookletTotal.toLocaleString("fr-BE", { minimumFractionDigits: 2 })} €`
@@ -1081,10 +1106,10 @@ export default function MenusFetesClient() {
                 {/* ==================================================== */}
                 {/* 5. BLOC D'ANCRAGE LOCAL (SEO DE PROXIMITÉ)           */}
                 {/* ==================================================== */}
-                <section aria-labelledby="ancrage-local-fetes" className="pt-10 border-t border-neutral-200 max-w-4xl mx-auto">
-                    <div className="bg-[#FAF8F5] border border-[#D4AF37]/35 rounded-3xl p-7 sm:p-10 shadow-xs space-y-4">
+                <section aria-labelledby="ancrage-local-fetes" className="pt-8 sm:pt-10 border-t border-neutral-200 max-w-5xl mx-auto">
+                    <div className="bg-[#FAF8F5] border border-[#D4AF37]/35 rounded-3xl p-4 sm:p-8 md:p-10 shadow-xs space-y-4">
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#D4AF37]/35 text-[#927116] text-xs font-bold uppercase tracking-wider">
-                            <MapPin size={14} />
+                            <MapPin size={14} aria-hidden="true" />
                             <span>Atelier Rue Potay 3 • Hesbaye &amp; Province de Liège</span>
                         </div>
                         <h2 id="ancrage-local-fetes" className="text-2xl sm:text-3xl font-serif text-black font-bold leading-snug">
@@ -1102,21 +1127,21 @@ export default function MenusFetesClient() {
                 {/* ==================================================== */}
                 {/* 6. SECTION FAQ FESTIVE (ACCORDÉON GEO & SEO)         */}
                 {/* ==================================================== */}
-                <section id="faq-fetes" className="pt-12 space-y-8 border-t border-[#D4AF37]/30 max-w-4xl mx-auto scroll-mt-40 md:scroll-mt-44">
+                <section id="faq-fetes" className="pt-10 sm:pt-12 space-y-6 sm:space-y-8 border-t border-[#D4AF37]/30 max-w-5xl mx-auto scroll-mt-40 md:scroll-mt-44">
                     <div className="text-center max-w-2xl mx-auto">
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/15 text-[#927116] text-xs font-bold uppercase tracking-wider mb-2">
-                            <Sparkles size={14} />
+                            <Sparkles size={14} aria-hidden="true" />
                             <span>Guide pratique • Maison Compère</span>
                         </div>
                         <h2 className="text-3xl sm:text-4xl font-serif text-black font-bold">
                             Questions fréquentes — Commandes de Fêtes
                         </h2>
-                        <p className="font-serif italic text-neutral-600 text-sm sm:text-base mt-2">
+                        <p className="font-serif italic text-neutral-600 text-xs sm:text-base mt-2">
                             Toutes les informations pratiques sur nos menus, les délais de réservation, le retrait et la remise en température.
                         </p>
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="space-y-3.5 sm:space-y-4">
                         {FESTIVE_FAQ.map((faq, index) => {
                             const isOpen = openFaqIndex === index;
                             return (
@@ -1130,7 +1155,7 @@ export default function MenusFetesClient() {
                                         aria-expanded={isOpen}
                                         aria-controls={`faq-answer-${index}`}
                                         id={`faq-question-${index}`}
-                                        className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 cursor-pointer hover:bg-[#F3EFE6]/60 transition-colors"
+                                        className="w-full p-4 sm:p-6 text-left flex items-center justify-between gap-3.5 sm:gap-4 cursor-pointer hover:bg-[#F3EFE6]/60 transition-colors"
                                     >
                                         <span className="font-serif font-bold text-base sm:text-lg text-neutral-900 leading-snug">
                                             {faq.question}
@@ -1140,7 +1165,7 @@ export default function MenusFetesClient() {
                                                 isOpen ? "rotate-180 bg-[#D4AF37] text-black border-[#D4AF37]" : ""
                                             }`}
                                         >
-                                            <ChevronDown size={16} />
+                                            <ChevronDown size={16} aria-hidden="true" />
                                         </div>
                                     </button>
 
@@ -1156,7 +1181,7 @@ export default function MenusFetesClient() {
                                                 transition={{ duration: 0.25, ease: "easeInOut" }}
                                                 className="overflow-hidden"
                                             >
-                                                <div className="px-5 pb-5 sm:px-6 sm:pb-6 pt-1 text-sm sm:text-base text-neutral-700 font-sans leading-relaxed border-t border-[#D4AF37]/15">
+                                                <div className="px-4 pb-4 sm:px-6 sm:pb-6 pt-1 text-sm sm:text-base text-neutral-700 font-sans leading-relaxed border-t border-[#D4AF37]/15">
                                                     {renderFaqAnswer(faq.id, faq.answerText)}
                                                 </div>
                                             </motion.div>
@@ -1171,15 +1196,15 @@ export default function MenusFetesClient() {
                 {/* ==================================================== */}
                 {/* 7. MENTION OFFICIELLE DU FLYER & INFOS PRATIQUES     */}
                 {/* ==================================================== */}
-                <footer className="pt-12 border-t border-[#D4AF37]/30 text-center space-y-6">
-                    <div className="inline-block bg-white px-8 sm:px-12 py-4 rounded-2xl border border-[#D4AF37]/50 shadow-sm">
-                        <p className="font-serif italic font-semibold text-neutral-800 text-sm sm:text-base tracking-wide">
+                <footer className="pt-10 sm:pt-12 border-t border-[#D4AF37]/30 text-center space-y-5 sm:space-y-6">
+                    <div className="inline-block bg-white px-5 sm:px-12 py-3.5 sm:py-4 rounded-2xl border border-[#D4AF37]/50 shadow-sm">
+                        <p className="font-serif italic font-semibold text-neutral-800 text-xs sm:text-base tracking-wide">
                             &ldquo;Tout est préparé maison • bûchettes de chez La Pavée • notice de réchauffage fournie&rdquo;
                         </p>
                     </div>
 
                     <p className="text-xs text-neutral-500 max-w-xl mx-auto leading-relaxed">
-                        Pour toute demande spécifique ou allergène particulier, n&apos;hésitez pas à nous contacter par téléphone au <a href="tel:+32468385082" className="font-bold text-black hover:text-[#D4AF37]">+32 468 38 50 82</a>.
+                        Pour toute demande spécifique ou allergène particulier, n&apos;hésitez pas à nous contacter par téléphone au <a href="tel:+32468385082" className="font-bold text-black hover:text-[#927116]">+32 468 38 50 82</a>.
                     </p>
                 </footer>
 
@@ -1194,9 +1219,8 @@ export default function MenusFetesClient() {
                         role="dialog"
                         aria-modal="true"
                         aria-label={`Composer ${activeFormuleModal.title}`}
-                        className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+                        className="fixed inset-0 z-[100] flex items-center justify-center p-3.5 sm:p-6 overflow-y-auto"
                     >
-                        {/* Arrière-plan sombre avec flou */}
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
@@ -1207,16 +1231,15 @@ export default function MenusFetesClient() {
                             aria-hidden="true"
                         />
 
-                        {/* Boîte modale */}
                         <motion.div
                             initial={{ opacity: 1, scale: 0.98, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.98, y: 10 }}
                             transition={{ duration: 0.15 }}
-                            className="relative bg-white w-full max-w-2xl rounded-3xl shadow-2xl border-2 border-[#D4AF37] p-6 sm:p-8 z-10 my-8 overflow-hidden max-h-[90vh] flex flex-col"
+                            className="relative bg-white w-full max-w-2xl rounded-3xl shadow-2xl border-2 border-[#D4AF37] p-4 sm:p-8 z-10 my-6 sm:my-8 overflow-hidden max-h-[90vh] flex flex-col"
                         >
                             {/* En-tête de la modale */}
-                            <div className="flex items-start justify-between pb-5 border-b border-neutral-100 shrink-0">
+                            <div className="flex items-start justify-between pb-4 sm:pb-5 border-b border-neutral-100 shrink-0">
                                 <div>
                                     <span className="text-[10px] uppercase font-bold tracking-widest text-[#927116] bg-[#D4AF37]/15 px-2.5 py-1 rounded-full mb-1 inline-block">
                                         Composition de votre menu
@@ -1247,8 +1270,8 @@ export default function MenusFetesClient() {
                                 </button>
                             </div>
 
-                            {/* Sélecteur de convives réglé par défaut sur 1 (+ / - pour dupliquer à l'identique) */}
-                            <div className="py-4 border-b border-neutral-100 flex items-center justify-between bg-[#FAF9F6] -mx-6 sm:-mx-8 px-6 sm:px-8 shrink-0">
+                            {/* Sélecteur de convives */}
+                            <div className="py-3.5 sm:py-4 border-b border-neutral-100 flex items-center justify-between gap-3 bg-[#FAF9F6] -mx-4 sm:-mx-8 px-4 sm:px-8 shrink-0">
                                 <div>
                                     <span className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">
                                         Nombre de convives pour ce choix
@@ -1258,14 +1281,14 @@ export default function MenusFetesClient() {
                                     </span>
                                 </div>
 
-                                <div className="inline-flex items-center gap-3 bg-white border border-neutral-300 px-3 py-1.5 rounded-full shadow-2xs">
+                                <div className="inline-flex items-center gap-3 bg-white border border-neutral-300 px-3 py-1.5 rounded-full shadow-2xs shrink-0">
                                     <button
                                         type="button"
                                         onClick={() => setModalQuantity(prev => Math.max(1, prev - 1))}
-                                        className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs transition-colors"
+                                        className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer"
                                         aria-label="Diminuer"
                                     >
-                                        <Minus size={12} />
+                                        <Minus size={12} aria-hidden="true" />
                                     </button>
                                     <span className="font-serif font-bold text-base text-black w-6 text-center">
                                         {modalQuantity}
@@ -1273,16 +1296,16 @@ export default function MenusFetesClient() {
                                     <button
                                         type="button"
                                         onClick={() => setModalQuantity(prev => prev + 1)}
-                                        className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs transition-colors"
+                                        className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer"
                                         aria-label="Augmenter"
                                     >
-                                        <Plus size={12} />
+                                        <Plus size={12} aria-hidden="true" />
                                     </button>
                                 </div>
                             </div>
 
                             {/* Zone de défilement des choix des options selon la formule */}
-                            <div className="overflow-y-auto py-5 space-y-6 pr-1 flex-1">
+                            <div className="overflow-y-auto py-4 sm:py-5 space-y-5 sm:space-y-6 pr-1 flex-1">
                                 {activeFormuleModal.steps.map((step) => {
                                     const currentVal = modalSelections[step.id];
 
@@ -1309,7 +1332,6 @@ export default function MenusFetesClient() {
                                                 )}
                                             </div>
 
-                                            {/* Grille des choix */}
                                             {step.selectionType === 'fixed' ? (
                                                 <div className="bg-[#FAF9F6] p-3.5 rounded-2xl border border-neutral-200 flex items-start gap-3">
                                                     <div className="w-4 h-4 rounded-full bg-[#D4AF37] text-black text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
@@ -1334,6 +1356,8 @@ export default function MenusFetesClient() {
                                                         return (
                                                             <div
                                                                 key={option.id}
+                                                                role="button"
+                                                                tabIndex={0}
                                                                 onClick={() => {
                                                                     if (step.selectionType === 'multiple_2') {
                                                                         handleModalMultiple2Choice(step.id, option.id);
@@ -1341,19 +1365,31 @@ export default function MenusFetesClient() {
                                                                         handleModalSingleChoice(step.id, option.id);
                                                                     }
                                                                 }}
-                                                                className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col justify-between text-left ${isSelected
+                                                                onKeyDown={(e) => {
+                                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                                        e.preventDefault();
+                                                                        if (step.selectionType === 'multiple_2') {
+                                                                            handleModalMultiple2Choice(step.id, option.id);
+                                                                        } else {
+                                                                            handleModalSingleChoice(step.id, option.id);
+                                                                        }
+                                                                    }
+                                                                }}
+                                                                className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex flex-col justify-between text-left ${
+                                                                    isSelected
                                                                         ? 'bg-white border-[#D4AF37] ring-2 ring-[#D4AF37]/30 shadow-xs'
                                                                         : 'bg-[#FAF9F6] border-neutral-200/90 hover:border-[#D4AF37]/50 hover:bg-white'
-                                                                    }`}
+                                                                }`}
                                                             >
                                                                 <div className="flex items-start justify-between gap-2 mb-1">
                                                                     <p className="font-serif font-bold text-xs sm:text-sm text-neutral-900 leading-snug">
                                                                         {option.title}
                                                                     </p>
-                                                                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${isSelected
+                                                                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${
+                                                                        isSelected
                                                                             ? 'bg-[#D4AF37] border-[#D4AF37] text-black text-[10px] font-bold'
                                                                             : 'border-neutral-300'
-                                                                        }`}>
+                                                                    }`}>
                                                                         {isSelected && '✓'}
                                                                     </div>
                                                                 </div>
@@ -1374,7 +1410,7 @@ export default function MenusFetesClient() {
                             </div>
 
                             {/* Pied de modale : Total & Bouton d'ajout */}
-                            <div className="pt-4 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0">
+                            <div className="pt-4 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-3.5 sm:gap-4 shrink-0">
                                 <div>
                                     <div className="flex items-baseline gap-2">
                                         <span className="text-xs text-neutral-500 font-semibold uppercase">Total :</span>
@@ -1390,10 +1426,11 @@ export default function MenusFetesClient() {
                                 </div>
 
                                 <button
+                                    type="button"
                                     onClick={handleConfirmAddToCart}
-                                    className="w-full sm:w-auto bg-black hover:bg-[#D4AF37] text-white hover:text-black py-3.5 px-8 rounded-full font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-lg flex items-center justify-center gap-2"
+                                    className="w-full sm:w-auto bg-black hover:bg-[#D4AF37] text-white hover:text-black py-3.5 px-8 rounded-full font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                                 >
-                                    <ShoppingCart size={15} />
+                                    <ShoppingCart size={15} aria-hidden="true" />
                                     <span>Ajouter au panier</span>
                                 </button>
                             </div>

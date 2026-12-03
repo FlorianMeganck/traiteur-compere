@@ -468,7 +468,7 @@ export default function Home() {
                     <strong className="font-semibold text-[#111111]">
                       Réservation :
                     </strong>{" "}
-                    Jusqu&apos;à J-4 (-5 % avant le 1er déc.)
+                    Jusqu&apos;à J-4 (acompte 30 % possible)
                   </span>
                 </div>
               </div>
