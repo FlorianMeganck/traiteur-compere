@@ -475,20 +475,101 @@ const validateEmail = (email: string) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 };
 
+const normalizePhoneDigits = (phone: string): string => {
+    const trimmed = String(phone || '').trim();
+    if (!trimmed) return '';
+
+    const compact = trimmed.replace(/[\s().\-/]/g, '');
+
+    // Préserver la saisie manuelle du préfixe international en cours (+, +3)
+    if (compact === '+' || compact === '+3') return compact;
+
+    // Normaliser le préfixe international belge (+32 / 0032 / +32(0) / 0032(0)) vers 0 national
+    if (/^\+320/.test(compact)) {
+        return '0' + compact.slice(4).replace(/\D/g, '');
+    }
+    if (/^\+32/.test(compact)) {
+        return '0' + compact.slice(3).replace(/\D/g, '');
+    }
+    if (/^00320/.test(compact)) {
+        return '0' + compact.slice(5).replace(/\D/g, '');
+    }
+    if (/^0032/.test(compact)) {
+        return '0' + compact.slice(4).replace(/\D/g, '');
+    }
+
+    // Cas où "+" a déjà été filtré avant (ex: Autofill "32476865407" ou "320476865407")
+    const digitsOnly = compact.replace(/\D/g, '');
+    if (/^320\d+$/.test(digitsOnly) && digitsOnly.length >= 11) {
+        return '0' + digitsOnly.slice(3);
+    }
+    if (/^32[1-9]\d+$/.test(digitsOnly) && digitsOnly.length >= 10) {
+        return '0' + digitsOnly.slice(2);
+    }
+
+    // Autre indicatif international (ex: +33, +31, +352)
+    if (/^\+[1-9]/.test(compact)) {
+        return '+' + compact.slice(1).replace(/\D/g, '').slice(0, 15);
+    }
+
+    return digitsOnly;
+};
+
+const formatPhoneValue = (raw: string): string => {
+    const normalized = normalizePhoneDigits(raw);
+    if (!normalized) return '';
+
+    if (normalized.startsWith('+')) {
+        return normalized;
+    }
+
+    // Laisser la saisie partielle d'un préfixe international (0032 / 32...) sans couper prématurément
+    if (/^(00|003|3|32\d{0,9})$/.test(normalized)) {
+        return normalized;
+    }
+
+    let cleanVal = normalized.replace(/\D/g, '');
+    const isMobile = /^(045|046|047|048|049)/.test(cleanVal);
+    const maxLength = isMobile ? 10 : 9;
+
+    if (cleanVal.length > maxLength) cleanVal = cleanVal.slice(0, maxLength);
+
+    if (isMobile) {
+        if (cleanVal.length > 4) {
+            return (cleanVal.slice(0, 4) + ' ' + (cleanVal.slice(4).match(/.{1,2}/g)?.join(' ') || '')).trim();
+        }
+        return cleanVal;
+    }
+
+    if (cleanVal.length > 2) {
+        return (
+            cleanVal.slice(0, 2) +
+            ' ' + cleanVal.slice(2, 5) +
+            (cleanVal.length > 5 ? ' ' + cleanVal.slice(5, 7) : '') +
+            (cleanVal.length > 7 ? ' ' + cleanVal.slice(7, 9) : '')
+        ).trim();
+    }
+
+    return cleanVal;
+};
+
 const isValidPhone = (phone: string) => {
-    const clean = phone.replace(/\D/g, '');
-    // Must start with 0, length 9 or 10.
-    if (!clean.startsWith('0') || (clean.length !== 9 && clean.length !== 10)) return false;
+    const normalized = normalizePhoneDigits(phone);
+    if (!normalized) return false;
+
+    if (normalized.startsWith('+')) {
+        return /^\+[1-9]\d{7,14}$/.test(normalized);
+    }
+
+    // Numéro national belge : 9 chiffres (fixe) ou 10 chiffres (GSM), commençant par 0
+    if (!normalized.startsWith('0') || (normalized.length !== 9 && normalized.length !== 10)) return false;
 
     // Anti-Fake Checks
-    if (/^0([0-9])\1+$/.test(clean)) return false; // Repeated digits like 0444444444
-    if (clean.startsWith('00')) return false;
-
-    // Emergency numbers check (100, 101, 112) - though length check covers them (3 digits), 
-    // but just in case someone enters 0112... (unlikely valid anyway)
+    if (/^0([0-9])\1+$/.test(normalized)) return false; // Repeated digits like 0444444444
+    if (normalized.startsWith('00')) return false;
 
     // Common fake/placeholder patterns
-    if (clean === "0400000000" || clean === "0475123456") return false; // 0475123456 is the placeholder!
+    if (normalized === "0400000000" || normalized === "0475123456") return false; // 0475123456 is the placeholder!
 
     return true;
 };
@@ -498,6 +579,7 @@ function ContactForm() {
     const searchParams = useSearchParams();
     const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [submitError, setSubmitError] = useState<string | null>(null);
     const [captchaToken, setCaptchaToken] = useState<string | null>(null);
     const [isStarted, setIsStarted] = useState(false);
 
@@ -1261,36 +1343,30 @@ function ContactForm() {
             return;
         }
 
-        // Strict Phone Formatting
+        // Normalisation + Formatage téléphone (compatible Autofill iOS/Android +32 / 0032)
         if (name === "Tel") {
-            let cleanVal = value.replace(/\D/g, "");
-            let formatted = cleanVal;
-
-            // Determine max length based on prefix (04XX -> Mobile -> 10 digits, else 9)
-            const isMobile = /^(045|046|047|048|049)/.test(cleanVal);
-            const maxLength = isMobile ? 10 : 9;
-
-            if (cleanVal.length > maxLength) cleanVal = cleanVal.slice(0, maxLength);
-
-            if (cleanVal.length > 0) {
-                if (isMobile) {
-                    // 0470 12 34 56
-                    if (cleanVal.length > 4) {
-                        formatted = cleanVal.slice(0, 4) + ' ' + cleanVal.slice(4).match(/.{1,2}/g)?.join(' ');
-                    }
-                } else {
-                    // 02 123 45 67
-                    if (cleanVal.length > 2) {
-                        formatted = cleanVal.slice(0, 2) + (cleanVal.length > 2 ? ' ' + cleanVal.slice(2, 5) : '') + (cleanVal.length > 5 ? ' ' + cleanVal.slice(5, 7) : '') + (cleanVal.length > 7 ? ' ' + cleanVal.slice(7, 9) : '');
-                    }
-                }
+            const formatted = formatPhoneValue(value);
+            setFormData(prev => ({ ...prev, [name]: formatted }));
+            if (errors.Tel) {
+                setErrors(prev => {
+                    const next = { ...prev };
+                    delete next.Tel;
+                    return next;
+                });
             }
-
-            setFormData(prev => ({ ...prev, [name]: formatted.trim() }));
+            if (submitError) setSubmitError(null);
             return;
         }
 
         setFormData(prev => ({ ...prev, [name]: value }));
+        if (errors[name]) {
+            setErrors(prev => {
+                const next = { ...prev };
+                delete next[name];
+                return next;
+            });
+        }
+        if (submitError) setSubmitError(null);
     };
 
     const handleToggleSauceChaude = (sauce: string) => {
@@ -1459,6 +1535,13 @@ function ContactForm() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setSubmitError(null);
+
+        // Normaliser silencieusement le téléphone au cas où l'Autofill navigateur a contourné onChange
+        const normalizedPhoneFormatted = formatPhoneValue(formData.Tel);
+        if (normalizedPhoneFormatted && normalizedPhoneFormatted !== formData.Tel) {
+            setFormData(prev => ({ ...prev, Tel: normalizedPhoneFormatted }));
+        }
 
         // 1. Validation des champs + vérification reCAPTCHA
         const newErrors = validateForm();
@@ -1467,19 +1550,35 @@ function ContactForm() {
         }
         if (Object.keys(newErrors).length > 0) {
             setErrors(newErrors);
+            setSubmitError("Certains champs requis sont manquants ou invalides. Veuillez vérifier les éléments signalés.");
             const firstErrorKey = Object.keys(newErrors)[0];
-            if (firstErrorKey === "Captcha") {
-                document.getElementById("recaptcha-container")?.scrollIntoView({ behavior: "smooth", block: "center" });
-            } else {
-                const element = document.getElementsByName(firstErrorKey)[0];
-                if (element) {
-                    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    element.focus();
+
+            requestAnimationFrame(() => {
+                if (firstErrorKey === "Captcha") {
+                    document.getElementById("recaptcha-container")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
                 }
-            }
+                if (firstErrorKey === "Date_Fete") {
+                    (document.getElementById("festive-date-error") || document.getElementById("festive-date-section"))?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
+                }
+                if (firstErrorKey === "Creneau_Retrait") {
+                    (document.getElementById("festive-slot-error") || document.getElementById("festive-slot-section"))?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
+                }
+                const element = document.getElementsByName(firstErrorKey)[0] as HTMLElement | undefined;
+                if (element) {
+                    element.scrollIntoView({ behavior: "smooth", block: "center" });
+                    element.focus?.();
+                    return;
+                }
+                const firstAlert = document.querySelector('[role="alert"]') as HTMLElement | null;
+                firstAlert?.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
             return;
         }
 
+        setErrors({});
         setStatus("submitting");
 
         // 2. Préparation des données spécifiques
@@ -1757,7 +1856,7 @@ function ContactForm() {
                     Nom: formData.Nom,
                     Prenom: formData.Prenom,
                     Mail: formData.Mail,
-                    Tel: formData.Tel,
+                    Tel: normalizedPhoneFormatted || formData.Tel,
                     Societe: formData.Societe,
                     Nom_Societe: formData.Nom_Societe,
                     Date: isMenusFetes ? (dateEvenementFormatted || new Date().toLocaleDateString('fr-BE')) : new Date().toLocaleDateString('fr-BE'),
@@ -1854,9 +1953,12 @@ function ContactForm() {
                     }, 1500);
                 } else {
                     console.error("Erreur API Commande:", result);
-                    const errorMsg = result?.error || result?.message || "Une erreur est survenue lors de l'enregistrement de votre commande. Veuillez réessayer.";
-                    alert(errorMsg);
+                    const errorMsg = (typeof result?.error === "string" && result.error) || (typeof result?.message === "string" && result.message) || "Une erreur est survenue lors de l'enregistrement de votre commande. Veuillez réessayer ou appeler l'atelier au 0476 86 54 07.";
+                    setSubmitError(errorMsg);
                     setStatus("error");
+                    requestAnimationFrame(() => {
+                        document.getElementById("form-submit-error")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    });
                 }
             } else {
                 const response = await fetch("https://api.web3forms.com/submit", {
@@ -1889,14 +1991,20 @@ function ContactForm() {
                     }, 3000);
                 } else {
                     console.error("Erreur Web3Forms:", result);
-                    alert("Une erreur est survenue lors de l'envoi. Veuillez réessayer.");
+                    setSubmitError("Une erreur est survenue lors de l'envoi de votre demande. Veuillez réessayer.");
                     setStatus("error");
+                    requestAnimationFrame(() => {
+                        document.getElementById("form-submit-error")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    });
                 }
             }
         } catch (error) {
             console.error("Erreur Fetch:", error);
-            alert("Une erreur de connexion est survenue.");
+            setSubmitError("Une erreur de connexion est survenue. Veuillez vérifier votre réseau et réessayer.");
             setStatus("error");
+            requestAnimationFrame(() => {
+                document.getElementById("form-submit-error")?.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
         }
     };
 
@@ -3851,6 +3959,7 @@ function ContactForm() {
                     <input
                         type="text"
                         name="Prenom"
+                        autoComplete="given-name"
                         required
                         value={formData.Prenom}
                         onChange={handleChange}
@@ -3858,20 +3967,21 @@ function ContactForm() {
                         className={getInputStyle("Prenom")}
                         placeholder="Votre prénom"
                     />
-                    {errors.Prenom && <p className="text-red-500 text-xs mt-1 font-medium ml-1">{errors.Prenom}</p>}
+                    {errors.Prenom && <p role="alert" className="text-red-500 text-xs mt-1 font-medium ml-1">{errors.Prenom}</p>}
                 </div>
                 <div className="group">
                     <label className={labelStyle}>Nom <span className="text-red-500">*</span></label>
                     <input
                         type="text"
                         name="Nom"
+                        autoComplete="family-name"
                         required
                         value={formData.Nom}
                         onChange={handleChange}
                         className={getInputStyle("Nom")}
                         placeholder="Votre nom"
                     />
-                    {errors.Nom && <p className="text-red-500 text-xs mt-1 font-medium ml-1">{errors.Nom}</p>}
+                    {errors.Nom && <p role="alert" className="text-red-500 text-xs mt-1 font-medium ml-1">{errors.Nom}</p>}
                 </div>
             </div>
 
@@ -3881,26 +3991,29 @@ function ContactForm() {
                     <input
                         type="email"
                         name="Mail"
+                        autoComplete="email"
                         required
                         value={formData.Mail}
                         onChange={handleChange}
                         className={getInputStyle("Mail")}
                         placeholder="jean.dupont@exemple.com"
                     />
-                    {errors.Mail && <p className="text-red-500 text-xs mt-1 font-medium ml-1">{errors.Mail}</p>}
+                    {errors.Mail && <p role="alert" className="text-red-500 text-xs mt-1 font-medium ml-1">{errors.Mail}</p>}
                 </div>
                 <div className="group">
                     <label className={labelStyle}>Téléphone <span className="text-red-500">*</span></label>
                     <input
                         type="tel"
                         name="Tel"
+                        autoComplete="tel"
+                        inputMode="tel"
                         required
                         value={formData.Tel}
                         onChange={handleChange}
                         placeholder="0475 12 34 56"
                         className={getInputStyle("Tel")}
                     />
-                    {errors.Tel && <p className="text-red-500 text-xs mt-1 font-medium ml-1">{errors.Tel}</p>}
+                    {errors.Tel && <p role="alert" className="text-red-500 text-xs mt-1 font-medium ml-1">{errors.Tel}</p>}
                 </div>
             </div>
 
@@ -3936,7 +4049,7 @@ function ContactForm() {
                             </p>
                         )}
                         {errors.Nombre_Convives && (
-                            <p className="mt-1 text-xs text-red-600 font-medium">{errors.Nombre_Convives}</p>
+                            <p role="alert" className="mt-1 text-xs text-red-600 font-medium">{errors.Nombre_Convives}</p>
                         )}
                     </div>
                 </div>
@@ -4014,10 +4127,10 @@ function ContactForm() {
                             </div>
                         </div>
                     ) : (
-                        <form onSubmit={handleSubmit} className="space-y-10">
+                        <form onSubmit={handleSubmit} noValidate className="space-y-10">
                             {/* 1. Sélection de Date, Créneau & Règle J-4 */}
                             {isMenusFetes && (
-                                <div className="bg-white p-6 md:p-8 rounded-3xl border-2 border-[#D4AF37]/40 shadow-sm mb-10 space-y-8">
+                                <div id="festive-date-section" className="bg-white p-6 md:p-8 rounded-3xl border-2 border-[#D4AF37]/40 shadow-sm mb-10 space-y-8 scroll-mt-40">
                                     <div className="flex items-start gap-3 border-b border-neutral-100 pb-4">
                                         <div className="w-10 h-10 rounded-2xl bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center shrink-0 mt-0.5">
                                             <Calendar size={20} />
@@ -4033,7 +4146,7 @@ function ContactForm() {
                                     </div>
 
                                     {errors.Date_Fete && (
-                                        <div className="bg-red-50 text-red-600 text-xs md:text-sm p-3.5 rounded-xl border border-red-200 flex items-center gap-2">
+                                        <div id="festive-date-error" role="alert" className="bg-red-50 text-red-600 text-xs md:text-sm p-3.5 rounded-xl border border-red-200 flex items-center gap-2 scroll-mt-40">
                                             <span>⚠️</span> {errors.Date_Fete}
                                         </div>
                                     )}
@@ -4276,7 +4389,7 @@ function ContactForm() {
 
                                     {/* 2. Choix du créneau de retrait à l'atelier (Rue Potay 3) */}
                                     {formData.Date_Fete && (
-                                        <div className="space-y-4 pt-4 border-t border-neutral-100">
+                                        <div id="festive-slot-section" className="space-y-4 pt-4 border-t border-neutral-100 scroll-mt-40">
                                             <div className="flex items-start gap-3">
                                                 <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/15 text-[#927116] flex items-center justify-center shrink-0 mt-0.5">
                                                     <Clock size={17} />
@@ -4292,7 +4405,7 @@ function ContactForm() {
                                             </div>
 
                                             {errors.Creneau_Retrait && (
-                                                <div className="bg-red-50 text-red-600 text-xs md:text-sm p-3.5 rounded-xl border border-red-200 flex items-center gap-2">
+                                                <div id="festive-slot-error" role="alert" className="bg-red-50 text-red-600 text-xs md:text-sm p-3.5 rounded-xl border border-red-200 flex items-center gap-2 scroll-mt-40">
                                                     <span>⚠️</span> {errors.Creneau_Retrait}
                                                 </div>
                                             )}
@@ -4756,6 +4869,9 @@ function ContactForm() {
                                                     return next;
                                                 });
                                             }
+                                            if (token && submitError) {
+                                                setSubmitError(null);
+                                            }
                                         }}
                                     />
                                 ) : (
@@ -4768,13 +4884,40 @@ function ContactForm() {
                                 )}
                             </div>
 
-                            <button
-                                type="submit"
-                                disabled={status === "submitting"}
-                                className="w-full bg-black text-white py-5 uppercase tracking-widest text-sm font-bold rounded-full shadow-lg hover:bg-[#D4AF37] transition-all cursor-pointer"
-                            >
-                                {status === "submitting" ? "Envoi en cours..." : "Envoyer la demande"}
-                            </button>
+                            {submitError && (
+                                <div
+                                    id="form-submit-error"
+                                    role="alert"
+                                    className="bg-red-50 border border-red-300 text-red-700 rounded-2xl px-4 py-3.5 text-xs sm:text-sm font-medium text-center shadow-2xs scroll-mt-40"
+                                >
+                                    ⚠️ {submitError}
+                                </div>
+                            )}
+
+                            <div className="space-y-3">
+                                <button
+                                    type="submit"
+                                    disabled={status === "submitting"}
+                                    className="w-full bg-black text-white py-5 uppercase tracking-widest text-sm font-bold rounded-full shadow-lg hover:bg-[#D4AF37] hover:text-black transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                                >
+                                    {status === "submitting" ? "Envoi en cours..." : "Envoyer la demande"}
+                                </button>
+
+                                {isPlatPrepare && (
+                                    <p className="text-center text-xs sm:text-sm text-neutral-600 leading-relaxed pt-1">
+                                        Un souci pour valider votre commande ?{" "}
+                                        <span className="inline-block">
+                                            Appelez directement l&apos;atelier au{" "}
+                                            <a
+                                                href="tel:+32476865407"
+                                                className="inline-flex items-center font-bold text-neutral-900 hover:text-[#927116] underline decoration-[#D4AF37]/70 underline-offset-2 py-2 px-1 -my-1.5 transition-colors"
+                                            >
+                                                0476 86 54 07
+                                            </a>
+                                        </span>
+                                    </p>
+                                )}
+                            </div>
                         </form>
                     )}
                 </div>

@@ -26,8 +26,25 @@ export async function POST(req: Request) {
             validationMode
         } = data;
 
-        // 1. Validation de base des champs obligatoires
-        if (!Nom || !Prenom || !Mail || !Tel) {
+        // 1. Validation de base des champs obligatoires (trim + normalisation téléphone +32/0032)
+        const cleanNomInput = String(Nom || '').trim();
+        const cleanPrenomInput = String(Prenom || '').trim();
+        const cleanMailInput = String(Mail || '').trim();
+        const normalizeServerPhone = (rawTel: unknown): string => {
+            const compact = String(rawTel || '').trim().replace(/[\s().\-/]/g, '');
+            if (!compact) return '';
+            if (/^\+320/.test(compact)) return '0' + compact.slice(4).replace(/\D/g, '');
+            if (/^\+32/.test(compact)) return '0' + compact.slice(3).replace(/\D/g, '');
+            if (/^00320/.test(compact)) return '0' + compact.slice(5).replace(/\D/g, '');
+            if (/^0032/.test(compact)) return '0' + compact.slice(4).replace(/\D/g, '');
+            const digitsOnly = compact.replace(/\D/g, '');
+            if (/^320\d+$/.test(digitsOnly) && digitsOnly.length >= 11) return '0' + digitsOnly.slice(3);
+            if (/^32[1-9]\d+$/.test(digitsOnly) && digitsOnly.length >= 10) return '0' + digitsOnly.slice(2);
+            return String(rawTel || '').trim();
+        };
+        const normalizedTel = normalizeServerPhone(Tel);
+
+        if (!cleanNomInput || !cleanPrenomInput || !cleanMailInput || !normalizedTel) {
             return NextResponse.json({ success: false, error: 'Champs obligatoires manquants (Nom, Prénom, Email, Téléphone)' }, { status: 400 });
         }
 
@@ -231,8 +248,8 @@ export async function POST(req: Request) {
                     id: candidateOrderNumber,
                     prenom: cleanPrenom,
                     nom: cleanNom,
-                    email: String(Mail).trim().toLowerCase(),
-                    telephone: String(Tel).trim(),
+                    email: cleanMailInput.toLowerCase(),
+                    telephone: normalizedTel,
                     repas_date: String(dateEvenement || '2026-12-24'),
                     retrait_slot: String(creneauRetrait || ''),
                     payment_mode: isAcompteMode ? 'acompte_30' : 'total_100',
@@ -482,7 +499,7 @@ export async function POST(req: Request) {
                                                             </tr>
                                                             <tr>
                                                                 <td style="padding: 2px 0; width: 35%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Téléphone :</td>
-                                                                <td style="padding: 2px 0; color: #1A1A1A;"><a href="tel:${Tel}" style="color: #1A1A1A; text-decoration: none; font-weight: 600;">${Tel}</a></td>
+                                                                <td style="padding: 2px 0; color: #1A1A1A;"><a href="tel:${normalizedTel}" style="color: #1A1A1A; text-decoration: none; font-weight: 600;">${normalizedTel}</a></td>
                                                             </tr>
                                                             ${Societe === 'Oui' ? `
                                                             <tr>

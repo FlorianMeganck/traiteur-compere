@@ -724,6 +724,18 @@ export default function Navbar() {
                                                 <span>Valider ma commande</span>
                                                 <ArrowRight size={16} aria-hidden="true" />
                                             </Link>
+                                            <p className="text-center text-xs text-neutral-600 leading-relaxed pt-0.5">
+                                                Un souci pour valider votre commande ?{" "}
+                                                <span className="inline-block">
+                                                    Appelez directement l&apos;atelier au{" "}
+                                                    <a
+                                                        href="tel:+32476865407"
+                                                        className="inline-flex items-center font-bold text-neutral-900 hover:text-[#927116] underline decoration-[#D4AF37]/70 underline-offset-2 py-2 px-1 -my-1.5 transition-colors"
+                                                    >
+                                                        0476 86 54 07
+                                                    </a>
+                                                </span>
+                                            </p>
                                         </div>
                                     );
                                 })()}
