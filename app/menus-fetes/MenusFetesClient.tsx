@@ -21,22 +21,26 @@ import {
 import { useCart, CartItem } from "../hooks/useCart";
 import { FESTIVE_FAQ } from "./festive-seo-data";
 
-const REASSURANCE_PILLS = [
+const REASSURANCE_CARDS = [
     {
         icon: ChefHat,
-        label: "Fait maison à l'atelier",
+        title: "Artisanat & Circuit court",
+        description: "Cuisiné à la commande à Saint-Georges-sur-Meuse (viandes Boucherie Otte, bûchettes La Pavée).",
     },
     {
         icon: CreditCard,
-        label: "Acompte 30 % (convives ajustables J-7)",
+        title: "Réservation souple (30 %)",
+        description: "Bloquez votre menu dès maintenant (acompte jusqu'au 10 déc.) et ajustez vos convives jusqu'à J-7.",
     },
     {
-        icon: Clock,
-        label: "Commande jusqu'à J-4",
+        icon: UtensilsCrossed,
+        title: "Prêt à réchauffer",
+        description: "Conditionnement soigné et consignes de remise en température fournies pour un dressage sans stress.",
     },
     {
         icon: Calendar,
-        label: "Retrait 24, 25, 31 déc. & 1er janv.",
+        title: "Retrait & Livraison (J-4)",
+        description: "Retrait à l'atelier les 24, 25, 31 déc. & 1er janv., ou livraison sur demande en Hesbaye & Liège.",
     },
 ];
 
@@ -398,61 +402,70 @@ export default function MenusFetesClient() {
             <div className="max-w-[1320px] mx-auto px-3.5 sm:px-6 lg:px-8 space-y-10 sm:space-y-14 md:space-y-16">
 
                 {/* ==================================================== */}
-                {/* 1. EN-TÊTE HERO COMPACT + 4 PILULES DE RÉASSURANCE   */}
+                {/* 1. EN-TÊTE HERO COMPACT + 4 CARTES DE RÉASSURANCE    */}
                 {/* ==================================================== */}
-                <header className="pt-44 sm:pt-48 pb-5 md:pb-8 text-center max-w-4xl mx-auto space-y-3 sm:space-y-4">
-                    <div className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#927116] text-[10px] sm:text-xs font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] leading-snug shadow-2xs max-w-full">
-                        <Sparkles size={12} className="text-[#D4AF37] shrink-0" aria-hidden="true" />
-                        <span>Maison Compère • Depuis 1821 à Saint-Georges-sur-Meuse</span>
+                <header className="pt-44 sm:pt-48 pb-2 md:pb-4 text-center max-w-6xl mx-auto">
+                    <div className="max-w-4xl mx-auto space-y-3 sm:space-y-4">
+                        <div className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#927116] text-[10px] sm:text-xs font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] leading-snug shadow-2xs max-w-full">
+                            <Sparkles size={12} className="text-[#D4AF37] shrink-0" aria-hidden="true" />
+                            <span>Maison Compère • Depuis 1821 à Saint-Georges-sur-Meuse</span>
+                        </div>
+
+                        <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif text-black tracking-tight font-bold leading-tight">
+                            Menus de Fêtes 2026 :{" "}
+                            <span className="block sm:inline">Noël &amp; Réveillon du Nouvel An</span>
+                        </h1>
+
+                        <p className="font-serif text-neutral-700 text-sm sm:text-base md:text-lg max-w-3xl mx-auto leading-snug sm:leading-relaxed">
+                            Préparés à la commande dans notre atelier de Saint-Georges-sur-Meuse, nos menus réunissent produits frais en circuit court, viandes de la Boucherie Otte et bûchettes artisanales de la pâtisserie La Pavée — prêts à réchauffer et à dresser simplement.
+                        </p>
+
+                        {/* Double CTA d'orientation responsive */}
+                        <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-4 max-w-xs sm:max-w-none mx-auto">
+                            <a
+                                href="#formules"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    document.getElementById('formules')?.scrollIntoView({ behavior: 'smooth' });
+                                }}
+                                className="px-5 sm:px-6 py-3 rounded-full bg-black hover:bg-[#D4AF37] text-white hover:text-black font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-md hover:shadow-xl text-center leading-snug"
+                            >
+                                Découvrir nos 3 Formules
+                            </a>
+                            <a
+                                href="#carte-libre"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    document.getElementById('carte-libre')?.scrollIntoView({ behavior: 'smooth' });
+                                }}
+                                className="px-5 sm:px-6 py-3 rounded-full bg-white hover:bg-[#FAF8F5] text-neutral-900 border border-[#D4AF37] hover:border-[#927116] font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-2xs hover:shadow-md text-center leading-snug"
+                            >
+                                Composer à la Carte ↓
+                            </a>
+                        </div>
                     </div>
 
-                    <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif text-black tracking-tight font-bold leading-tight">
-                        Menus de Fêtes 2026 :{" "}
-                        <span className="block sm:inline">Noël &amp; Réveillon du Nouvel An</span>
-                    </h1>
-
-                    <p className="font-serif text-neutral-700 text-sm sm:text-base md:text-lg max-w-3xl mx-auto leading-snug sm:leading-relaxed">
-                        Préparés à la commande dans notre atelier de Saint-Georges-sur-Meuse, nos menus réunissent produits frais en circuit court, viandes de la Boucherie Otte et bûchettes artisanales de la pâtisserie La Pavée — prêts à réchauffer et à dresser simplement.
-                    </p>
-
-                    {/* Double CTA d'orientation responsive */}
-                    <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-4 max-w-xs sm:max-w-none mx-auto">
-                        <a
-                            href="#formules"
-                            onClick={(e) => {
-                                e.preventDefault();
-                                document.getElementById('formules')?.scrollIntoView({ behavior: 'smooth' });
-                            }}
-                            className="px-5 sm:px-6 py-3 rounded-full bg-black hover:bg-[#D4AF37] text-white hover:text-black font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-md hover:shadow-xl text-center leading-snug"
-                        >
-                            Découvrir nos 3 Formules
-                        </a>
-                        <a
-                            href="#carte-libre"
-                            onClick={(e) => {
-                                e.preventDefault();
-                                document.getElementById('carte-libre')?.scrollIntoView({ behavior: 'smooth' });
-                            }}
-                            className="px-5 sm:px-6 py-3 rounded-full bg-white hover:bg-[#FAF8F5] text-neutral-900 border border-[#D4AF37] hover:border-[#927116] font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-2xs hover:shadow-md text-center leading-snug"
-                        >
-                            Composer à la Carte ↓
-                        </a>
-                    </div>
-
-                    {/* Barre compacte de 4 pilules/badges de réassurance */}
+                    {/* Grille de 4 mini-cartes structurées de réassurance */}
                     <div
                         aria-label="Points clés des commandes de fêtes"
-                        className="pt-1.5 grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center justify-center gap-2"
+                        className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 max-w-6xl mx-auto mt-6 sm:mt-8 text-left"
                     >
-                        {REASSURANCE_PILLS.map((pill) => {
-                            const IconComponent = pill.icon;
+                        {REASSURANCE_CARDS.map((card) => {
+                            const IconComponent = card.icon;
                             return (
                                 <div
-                                    key={pill.label}
-                                    className="bg-white/90 border border-[#D4AF37]/35 rounded-xl sm:rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs font-medium text-neutral-800 shadow-2xs flex items-center justify-center sm:justify-start gap-1.5 leading-tight text-center sm:text-left"
+                                    key={card.title}
+                                    className="bg-white/90 border border-[#D4AF37]/30 rounded-xl p-3 sm:p-4 shadow-sm"
                                 >
-                                    <IconComponent size={13} className="text-[#927116] shrink-0" aria-hidden="true" />
-                                    <span>{pill.label}</span>
+                                    <div className="flex items-start gap-1.5 sm:gap-2">
+                                        <IconComponent size={15} className="text-[#D4AF37] shrink-0 mt-0.5" aria-hidden="true" />
+                                        <p className="text-xs sm:text-sm font-semibold text-neutral-900 leading-snug">
+                                            {card.title}
+                                        </p>
+                                    </div>
+                                    <p className="text-[11px] sm:text-xs text-neutral-600 leading-relaxed mt-1">
+                                        {card.description}
+                                    </p>
                                 </div>
                             );
                         })}
