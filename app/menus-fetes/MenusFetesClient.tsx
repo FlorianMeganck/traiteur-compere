@@ -400,8 +400,8 @@ export default function MenusFetesClient() {
                 {/* ==================================================== */}
                 {/* 1. EN-TÊTE HERO COMPACT + 4 PILULES DE RÉASSURANCE   */}
                 {/* ==================================================== */}
-                <header className="pt-36 pb-6 md:pt-48 md:pb-10 text-center max-w-4xl mx-auto space-y-3.5 sm:space-y-5">
-                    <div className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#927116] text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] sm:tracking-[0.24em] shadow-2xs">
+                <header className="pt-44 sm:pt-48 pb-5 md:pb-8 text-center max-w-4xl mx-auto space-y-3 sm:space-y-4">
+                    <div className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#927116] text-[10px] sm:text-xs font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] leading-snug shadow-2xs max-w-full">
                         <Sparkles size={12} className="text-[#D4AF37] shrink-0" aria-hidden="true" />
                         <span>Maison Compère • Depuis 1821 à Saint-Georges-sur-Meuse</span>
                     </div>
@@ -415,15 +415,15 @@ export default function MenusFetesClient() {
                         Préparés à la commande dans notre atelier de Saint-Georges-sur-Meuse, nos menus réunissent produits frais en circuit court, viandes de la Boucherie Otte et bûchettes artisanales de la pâtisserie La Pavée — prêts à réchauffer et à dresser simplement.
                     </p>
 
-                    {/* Double CTA d'orientation compacté */}
-                    <div className="pt-1 grid grid-cols-2 sm:flex sm:flex-row items-center justify-center gap-2 sm:gap-3.5 max-w-md sm:max-w-none mx-auto">
+                    {/* Double CTA d'orientation responsive */}
+                    <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-4 max-w-xs sm:max-w-none mx-auto">
                         <a
                             href="#formules"
                             onClick={(e) => {
                                 e.preventDefault();
                                 document.getElementById('formules')?.scrollIntoView({ behavior: 'smooth' });
                             }}
-                            className="px-3 sm:px-6 py-2.5 sm:py-3 rounded-full bg-black hover:bg-[#D4AF37] text-white hover:text-black font-serif font-bold text-[11px] sm:text-xs uppercase tracking-wide sm:tracking-wider transition-all duration-300 shadow-md hover:shadow-xl text-center whitespace-nowrap"
+                            className="px-5 sm:px-6 py-3 rounded-full bg-black hover:bg-[#D4AF37] text-white hover:text-black font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-md hover:shadow-xl text-center leading-snug"
                         >
                             Découvrir nos 3 Formules
                         </a>
@@ -433,7 +433,7 @@ export default function MenusFetesClient() {
                                 e.preventDefault();
                                 document.getElementById('carte-libre')?.scrollIntoView({ behavior: 'smooth' });
                             }}
-                            className="px-3 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white hover:bg-[#FAF8F5] text-neutral-900 border border-[#D4AF37] hover:border-[#927116] font-serif font-bold text-[11px] sm:text-xs uppercase tracking-wide sm:tracking-wider transition-all duration-300 shadow-2xs hover:shadow-md text-center whitespace-nowrap"
+                            className="px-5 sm:px-6 py-3 rounded-full bg-white hover:bg-[#FAF8F5] text-neutral-900 border border-[#D4AF37] hover:border-[#927116] font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-2xs hover:shadow-md text-center leading-snug"
                         >
                             Composer à la Carte ↓
                         </a>
@@ -494,7 +494,7 @@ export default function MenusFetesClient() {
                                 >
                                     <div>
                                         {/* Badge et titre */}
-                                        <div className="flex items-center justify-between gap-2 mb-3.5">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                                             <span className="text-[11px] sm:text-xs uppercase font-bold tracking-widest text-[#927116] bg-[#D4AF37]/15 px-3 py-1 rounded-full border border-[#D4AF37]/30">
                                                 {formule.badge}
                                             </span>
@@ -761,7 +761,7 @@ export default function MenusFetesClient() {
                         <div className="bg-[#F4EFE6] rounded-3xl border border-[#D4AF37]/40 shadow-[0_22px_60px_-15px_rgba(20,20,20,0.08),0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
 
                             {/* En-tête du livret : Les 4 intercalaires fixes répartis équitablement sur toute la largeur */}
-                            <div className="bg-[#ECE6DA] border-b border-[#D4AF37]/25 px-1 sm:px-3 pt-2 sm:pt-3 grid grid-cols-4 w-full gap-1 sm:gap-2">
+                            <div className="bg-[#ECE6DA] border-b border-[#D4AF37]/25 px-2 sm:px-3 pt-2 sm:pt-3 pb-2 sm:pb-0 grid grid-cols-2 sm:grid-cols-4 w-full gap-1.5 sm:gap-2">
                                 {BOOKLET_PAGES.map((page) => {
                                     const isActive = page.pageNumber === activeBookletPage;
                                     const pageCount = getPageSelectedCount(page);
@@ -771,9 +771,9 @@ export default function MenusFetesClient() {
                                             key={page.pageNumber}
                                             type="button"
                                             onClick={() => goToBookletPage(page.pageNumber)}
-                                            className={`group relative px-1 sm:px-2.5 py-2.5 rounded-t-xl text-[10px] sm:text-xs md:text-sm font-serif font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 text-center -mb-px w-full cursor-pointer ${
+                                            className={`group relative px-2.5 py-2.5 rounded-xl sm:rounded-b-none sm:rounded-t-xl text-xs md:text-sm font-serif font-bold transition-all flex items-center justify-center gap-1.5 text-center sm:-mb-px w-full cursor-pointer ${
                                                 isActive
-                                                    ? "bg-[#FAF8F5] text-black border-t-2 border-l border-r border-[#D4AF37]/50 shadow-sm"
+                                                    ? "bg-[#FAF8F5] text-black border border-[#D4AF37]/50 sm:border-b-0 sm:border-t-2 shadow-sm"
                                                     : "text-neutral-500 hover:text-neutral-900 hover:bg-white/40"
                                             }`}
                                         >
@@ -1085,13 +1085,13 @@ export default function MenusFetesClient() {
                                     type="button"
                                     onClick={handleAddAllBookletItems}
                                     disabled={totalBookletItemsCount === 0}
-                                    className={`px-5 sm:px-7 py-3.5 rounded-full font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2.5 shadow-md ${
+                                    className={`w-full sm:w-auto px-5 sm:px-7 py-3.5 rounded-full font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2.5 shadow-md leading-snug text-center ${
                                         totalBookletItemsCount > 0
                                             ? "bg-[#D4AF37] hover:bg-[#F3E5AB] text-black cursor-pointer hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
                                             : "bg-neutral-800 text-neutral-500 border border-neutral-700 cursor-not-allowed"
                                     }`}
                                 >
-                                    <ShoppingCart size={15} aria-hidden="true" />
+                                    <ShoppingCart size={15} className="shrink-0" aria-hidden="true" />
                                     <span>
                                         {totalBookletItemsCount > 0
                                             ? `Ajouter la sélection au panier (${totalBookletItemsCount} ${totalBookletItemsCount > 1 ? "mets" : "met"}) — ${finalBookletTotal.toLocaleString("fr-BE", { minimumFractionDigits: 2 })} €`

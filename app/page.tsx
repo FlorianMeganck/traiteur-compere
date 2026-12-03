@@ -216,7 +216,7 @@ export default function Home() {
       {/* ================================================================= */}
       <section
         id="hero-section"
-        className="relative w-full min-h-[620px] md:min-h-[86vh] flex items-center justify-center overflow-hidden pt-40 pb-20 md:pt-44 md:pb-24"
+        className="relative w-full min-h-[620px] md:min-h-[86vh] flex items-center justify-center overflow-hidden pt-44 pb-16 sm:pt-48 md:pt-48 md:pb-24"
       >
         <div className="absolute inset-0 z-0">
           <Image

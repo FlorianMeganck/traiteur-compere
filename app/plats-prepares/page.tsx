@@ -309,7 +309,7 @@ export default function PlatsPrepares() {
             </AnimatePresence>
 
             {/* HERO SECTION */}
-            <section className="relative min-h-[520px] h-[60vh] flex items-center justify-center pt-36 md:pt-44 pb-16">
+            <section className="relative min-h-[480px] sm:min-h-[520px] md:h-[60vh] flex items-center justify-center pt-44 sm:pt-48 md:pt-48 pb-14 md:pb-16">
                 <div className="absolute inset-0">
                     <Image
                         src="https://images.unsplash.com/photo-1547592180-85f173990554?q=80&w=2070&auto=format&fit=crop"
@@ -441,7 +441,7 @@ export default function PlatsPrepares() {
                         <div className="w-16 h-1 bg-[#D4AF37] mx-auto rounded-full mb-8"></div>
 
                         {/* Notice Potage */}
-                        <div className="inline-block bg-[#D4AF37]/10 border border-[#D4AF37]/30 px-6 py-3 rounded-full">
+                        <div className="inline-block bg-[#D4AF37]/10 border border-[#D4AF37]/30 px-4 sm:px-6 py-3 rounded-2xl sm:rounded-full">
                             <p className="text-[#8c7322] font-semibold text-sm md:text-base">
                                 🥣 <span className="uppercase tracking-wider">Potage maison : 4,00 €</span> <span className="font-normal">(disponible tout au long de la semaine en accompagnement de votre plat).</span>
                             </p>

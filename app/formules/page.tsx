@@ -487,7 +487,7 @@ export default function Formules() {
                                             key={key}
                                             onClick={() => setActiveAperitifTab(key)}
                                             className={`px-4 py-3 rounded-lg text-sm font-bold tracking-wider uppercase transition-all duration-300 flex-1 min-w-[140px] border flex flex-col items-center justify-center text-center gap-1 ${activeAperitifTab === key
-                                                ? "bg-black text-[#D4AF37] border-black shadow-lg scale-105"
+                                                ? "bg-black text-[#D4AF37] border-black shadow-lg sm:scale-105"
                                                 : "bg-white text-neutral-500 border-neutral-200 hover:border-[#D4AF37] hover:text-black hover:bg-neutral-50"
                                                 }`}
                                         >
@@ -528,7 +528,7 @@ export default function Formules() {
                                                     <p className="text-xs font-bold text-neutral-500 mb-1 uppercase tracking-wider group-hover:text-black transition-colors">Moins de 25 pers.</p>
                                                     <p className="text-xl font-bold text-neutral-800 font-serif">Prix sur sélection</p>
                                                 </Link>
-                                                <Link href={`/contact?menu=${activeAperitifTab}&convives=25_100`} className="w-full bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden scale-105">
+                                                <Link href={`/contact?menu=${activeAperitifTab}&convives=25_100`} className="w-full bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden sm:scale-105">
                                                     <div className="absolute top-0 left-0 w-full h-1 bg-[#D4AF37]" />
                                                     <p className="text-xs font-bold text-[#D4AF37] mb-1 uppercase tracking-wider">25 à 100 pers.</p>
                                                     <p className="text-xl font-bold text-white font-serif">Prix sur sélection</p>
@@ -620,7 +620,7 @@ export default function Formules() {
 
                                         <Link
                                             href={`/contact?menu=${BUFFETS_FROIDS_OPTIONS[activeBuffetTab].id}&convives=25_250`}
-                                            className="flex-1 min-w-[140px] bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden scale-105"
+                                            className="flex-1 min-w-[140px] bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden sm:scale-105"
                                         >
                                             <div className="absolute top-0 left-0 w-full h-1 bg-[#D4AF37]" />
                                             <p className="text-xs font-bold text-[#D4AF37] mb-1 uppercase tracking-wider">25 à 250 pers.</p>
@@ -909,16 +909,16 @@ function PricingBlock({ price, tag, selectedBBQ }: { price: string, tag: string,
                         <span className="block text-sm font-bold text-neutral-800 uppercase tracking-wider">Option Service</span>
                         <span className="block text-xs text-neutral-500 mt-0.5">Maîtres du feu, découpe & service à table</span>
                     </div>
-                    <div className="flex bg-neutral-200/60 p-1 rounded-xl w-fit border border-neutral-200/40">
+                    <div className="flex flex-wrap sm:flex-nowrap bg-neutral-200/60 p-1 rounded-xl w-full sm:w-fit border border-neutral-200/40 gap-1 sm:gap-0">
                         <button
                             onClick={() => setWithService(false)}
-                            className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-300 ${!withService ? 'bg-white text-black shadow' : 'text-neutral-500 hover:text-black'}`}
+                            className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-center transition-all duration-300 ${!withService ? 'bg-white text-black shadow' : 'text-neutral-500 hover:text-black'}`}
                         >
                             Sans service
                         </button>
                         <button
                             onClick={() => setWithService(true)}
-                            className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-300 ${withService ? 'bg-black text-[#D4AF37] shadow' : 'text-neutral-500 hover:text-black'}`}
+                            className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-center transition-all duration-300 ${withService ? 'bg-black text-[#D4AF37] shadow' : 'text-neutral-500 hover:text-black'}`}
                         >
                             Avec service (+2,5€/pers)
                         </button>
@@ -937,7 +937,7 @@ function PricingBlock({ price, tag, selectedBBQ }: { price: string, tag: string,
                                 <Link
                                     key={idx}
                                     href={contactUrl}
-                                    className="flex-1 min-w-[140px] bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden scale-105"
+                                    className="flex-1 min-w-[140px] bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden sm:scale-105"
                                 >
                                     <div className="absolute top-0 left-0 w-full h-1 bg-[#D4AF37]" />
                                     <p className="text-xs font-bold text-[#D4AF37] mb-1 uppercase tracking-wider">{tier.count}</p>
@@ -978,7 +978,7 @@ function PricingBlock({ price, tag, selectedBBQ }: { price: string, tag: string,
                 {/* Option 2: 50 - 100 */}
                 <Link
                     href="/contact?menu=plat_unique&convives=50_100"
-                    className="flex-1 bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden scale-105"
+                    className="flex-1 bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden sm:scale-105"
                 >
                     <div className="absolute top-0 left-0 w-full h-1 bg-[#D4AF37]" />
                     <p className="text-xs font-bold text-[#D4AF37] mb-1 uppercase tracking-wider">50 à 100 pers.</p>
@@ -1013,7 +1013,7 @@ function PricingBlock({ price, tag, selectedBBQ }: { price: string, tag: string,
 
                 <Link
                     href="/contact?menu=gala&count=5&convives=40 et plus"
-                    className="flex-1 bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden scale-105"
+                    className="flex-1 bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden sm:scale-105"
                 >
                     <div className="absolute top-0 left-0 w-full h-1 bg-[#D4AF37]" />
                     <p className="text-xs font-bold text-[#D4AF37] mb-1 uppercase tracking-wider">40 pers. et plus</p>
@@ -1040,7 +1040,7 @@ function PricingBlock({ price, tag, selectedBBQ }: { price: string, tag: string,
             {/* 20 - 100 */}
             <Link
                 href="/contact"
-                className="flex-1 bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden scale-105"
+                className="flex-1 bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden sm:scale-105"
             >
                 <div className="absolute top-0 left-0 w-full h-1 bg-[#D4AF37]" />
                 <p className="text-xs font-bold text-[#D4AF37] mb-1 uppercase tracking-wider">20 à 100 pers.</p>
@@ -1122,7 +1122,7 @@ function CollectiviteSection() {
                         type="button"
                         onClick={() => setActiveCollectiviteTab('chaud')}
                         className={`px-4 py-3 rounded-lg text-xs md:text-sm font-bold tracking-wider uppercase transition-all duration-300 w-full border flex flex-col items-center justify-center text-center gap-1 cursor-pointer ${activeCollectiviteTab === 'chaud'
-                            ? "bg-black text-[#D4AF37] border-black shadow-lg scale-105"
+                            ? "bg-black text-[#D4AF37] border-black shadow-lg sm:scale-105"
                             : "bg-white text-neutral-500 border-neutral-200 hover:border-[#D4AF37] hover:text-black hover:bg-neutral-50"
                             }`}
                     >
@@ -1132,7 +1132,7 @@ function CollectiviteSection() {
                         type="button"
                         onClick={() => setActiveCollectiviteTab('salad_bar')}
                         className={`px-4 py-3 rounded-lg text-xs md:text-sm font-bold tracking-wider uppercase transition-all duration-300 w-full border flex flex-col items-center justify-center text-center gap-1 cursor-pointer ${activeCollectiviteTab === 'salad_bar'
-                            ? "bg-black text-[#D4AF37] border-black shadow-lg scale-105"
+                            ? "bg-black text-[#D4AF37] border-black shadow-lg sm:scale-105"
                             : "bg-white text-neutral-500 border-neutral-200 hover:border-[#D4AF37] hover:text-black hover:bg-neutral-50"
                             }`}
                     >
@@ -1193,7 +1193,7 @@ function CollectiviteSection() {
 
                             <Link
                                 href="/contact?menu=collectivite_chaud&convives=30 à 100"
-                                className="flex-1 bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden scale-105"
+                                className="flex-1 bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden sm:scale-105"
                             >
                                 <div className="absolute top-0 left-0 w-full h-1 bg-[#D4AF37]" />
                                 <p className="text-xs font-bold text-[#D4AF37] mb-1 uppercase tracking-wider">30 à 100 pers.</p>
@@ -1265,7 +1265,7 @@ function CollectiviteSection() {
 
                             <Link
                                 href="/contact?menu=collectivite_saladbar&convives=30 à 100"
-                                className="flex-1 bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden scale-105"
+                                className="flex-1 bg-black p-4 rounded-xl text-center shadow-lg transform hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-center cursor-pointer relative overflow-hidden sm:scale-105"
                             >
                                 <div className="absolute top-0 left-0 w-full h-1 bg-[#D4AF37]" />
                                 <p className="text-xs font-bold text-[#D4AF37] mb-1 uppercase tracking-wider">30 à 100 pers.</p>
