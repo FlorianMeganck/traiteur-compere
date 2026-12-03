@@ -4060,10 +4060,12 @@ function ContactForm() {
 
 
     return (
-        <main className="min-h-screen pt-44 md:pt-48 pb-20 bg-[radial-gradient(circle_at_top_left,_var(--tw-gradient-stops))] from-white via-neutral-50 to-neutral-100 relative overflow-x-hidden">
+        <main className="min-h-screen pt-44 md:pt-48 pb-20 bg-[radial-gradient(circle_at_top_left,_var(--tw-gradient-stops))] from-white via-neutral-50 to-neutral-100 relative overflow-x-clip">
             {/* Decorative Elements */}
-            <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-[#D4AF37]/5 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2 z-0 pointer-events-none" />
-            <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-[#D4AF37]/5 rounded-full blur-[120px] translate-x-1/3 translate-y-1/3 z-0 pointer-events-none" />
+            <div className="absolute inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
+                <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-[#D4AF37]/5 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2" />
+                <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-[#D4AF37]/5 rounded-full blur-[120px] translate-x-1/3 translate-y-1/3" />
+            </div>
 
             <div className="w-full max-w-5xl mx-auto px-2 sm:px-4 md:px-6 relative z-10">
                 <div className="bg-white shadow-2xl p-4 sm:p-8 md:p-14 rounded-2xl md:rounded-[2rem] border-t-4 border-[#D4AF37]">
@@ -4723,7 +4725,7 @@ function ContactForm() {
                                                                             Recommandé
                                                                         </span>
                                                                     </div>
-                                                                    <span className={`font-serif font-bold text-sm sm:text-base px-2.5 py-0.5 rounded-full ${
+                                                                    <span className={`font-serif font-bold text-sm sm:text-base px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
                                                                         validationMode === 'totalite_100'
                                                                             ? 'text-[#927116] bg-[#D4AF37]/15'
                                                                             : 'text-neutral-700 bg-neutral-100'
@@ -4763,7 +4765,7 @@ function ContactForm() {
                                                                         <span className="font-serif font-bold text-neutral-900 text-sm sm:text-base">
                                                                             Verser un acompte de 30 %
                                                                         </span>
-                                                                        <span className={`font-serif font-bold text-sm sm:text-base px-2.5 py-0.5 rounded-full ${
+                                                                        <span className={`font-serif font-bold text-sm sm:text-base px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
                                                                             validationMode === 'acompte_30'
                                                                                 ? 'text-[#927116] bg-[#D4AF37]/15'
                                                                                 : 'text-neutral-700 bg-neutral-100'
@@ -4785,33 +4787,33 @@ function ContactForm() {
 
                                     {/* RÉCAPITULATIF FINANCIER & PROMOTION EARLY BIRD */}
                                     {isMenusFetes ? (
-                                        <div className="bg-[#FAF9F6] p-5 sm:p-6 rounded-2xl border border-[#D4AF37]/40 space-y-3">
-                                            <div className="flex justify-between items-center text-sm text-neutral-600">
+                                        <div className="bg-[#FAF9F6] p-4 sm:p-6 rounded-2xl border border-[#D4AF37]/40 space-y-3">
+                                            <div className="flex justify-between items-center gap-3 text-sm text-neutral-600">
                                                 <span>Sous-total brut :</span>
-                                                <span className="font-medium text-neutral-900">
+                                                <span className="font-medium text-neutral-900 whitespace-nowrap shrink-0">
                                                     {festivePricing.festiveSubtotal.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €
                                                 </span>
                                             </div>
 
                                             {festivePricing.isEarlyBirdEligible && festivePricing.discountAmount > 0 && (
-                                                <div className="flex justify-between items-center text-sm font-semibold bg-[#D4AF37]/15 text-[#927116] px-3 py-2 rounded-xl border border-[#D4AF37]/30">
+                                                <div className="flex justify-between items-center gap-3 text-sm font-semibold bg-[#D4AF37]/15 text-[#927116] px-3 py-2 rounded-xl border border-[#D4AF37]/30">
                                                     <div className="flex items-center gap-1.5">
-                                                        <span className="bg-black text-[#D4AF37] text-[10px] font-bold px-1.5 py-0.5 rounded">
+                                                        <span className="bg-black text-[#D4AF37] text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0">
                                                             -5%*
                                                         </span>
                                                         <span>Remise Early Bird (-5% avant le 01/12) :</span>
                                                     </div>
-                                                    <span className="font-bold">
+                                                    <span className="font-bold whitespace-nowrap shrink-0">
                                                         - {festivePricing.discountAmount.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €
                                                     </span>
                                                 </div>
                                             )}
 
-                                            <div className="flex justify-between items-center pt-2 border-t border-neutral-200">
+                                            <div className="flex justify-between items-center gap-3 pt-2 border-t border-neutral-200">
                                                 <span className="text-sm font-bold text-black uppercase tracking-wider">
                                                     Total final TTC :
                                                 </span>
-                                                <span className="font-serif text-2xl font-bold text-black">
+                                                <span className="font-serif text-xl sm:text-2xl font-bold text-black whitespace-nowrap shrink-0">
                                                     {festivePricing.totalNet.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €
                                                 </span>
                                             </div>
@@ -4819,24 +4821,24 @@ function ContactForm() {
                                             {/* Décomposition selon le mode sélectionné */}
                                             {validationMode === 'acompte_30' ? (
                                                 <div className="mt-3 pt-3 border-t border-dashed border-[#D4AF37]/40 space-y-2">
-                                                    <div className="flex justify-between items-center text-base sm:text-lg font-bold text-[#927116] bg-amber-50 p-3 rounded-xl border border-amber-200">
+                                                    <div className="flex justify-between items-center gap-3 text-sm sm:text-lg font-bold text-[#927116] bg-amber-50 p-3 rounded-xl border border-amber-200">
                                                         <span>Acompte de 30% à verser sous 48h :</span>
-                                                        <span className="font-serif text-2xl text-black">
+                                                        <span className="font-serif text-xl sm:text-2xl text-black whitespace-nowrap shrink-0">
                                                             {festivePricing.depositAmount.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €
                                                         </span>
                                                     </div>
-                                                    <div className="flex justify-between items-center text-xs text-neutral-600 px-1">
+                                                    <div className="flex justify-between items-center gap-3 text-xs text-neutral-600 px-1">
                                                         <span>Solde restant dû (au plus tard 7 jours avant le retrait) :</span>
-                                                        <span className="font-semibold text-neutral-800">
+                                                        <span className="font-semibold text-neutral-800 whitespace-nowrap shrink-0">
                                                             {festivePricing.remainingBalance.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €
                                                         </span>
                                                     </div>
                                                 </div>
                                             ) : (
                                                 <div className="mt-3 pt-3 border-t border-dashed border-[#D4AF37]/40">
-                                                    <div className="flex justify-between items-center text-base sm:text-lg font-bold text-black bg-neutral-100 p-3 rounded-xl">
+                                                    <div className="flex justify-between items-center gap-3 text-sm sm:text-lg font-bold text-black bg-neutral-100 p-3 rounded-xl">
                                                         <span>Montant total (100%) à régler sous 48h :</span>
-                                                        <span className="font-serif text-2xl text-[#927116]">
+                                                        <span className="font-serif text-xl sm:text-2xl text-[#927116] whitespace-nowrap shrink-0">
                                                             {festivePricing.totalNet.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €
                                                         </span>
                                                     </div>
@@ -4849,14 +4851,14 @@ function ContactForm() {
                                         </div>
                                     ) : (
                                         <div className="bg-[#D4AF37]/10 p-4 rounded-xl border border-[#D4AF37]/30 text-center flex flex-col justify-center items-center gap-2">
-                                            <p className="text-neutral-800 font-bold text-lg">Total de votre commande : {cartTotal.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</p>
+                                            <p className="text-neutral-800 font-bold text-lg">Total de votre commande : <span className="whitespace-nowrap">{cartTotal.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</span></p>
                                             <p className="text-xs text-neutral-500 uppercase tracking-widest">Paiement par virement bancaire uniquement (QR Code sur la page suivante).</p>
                                         </div>
                                     )}
                                 </div>
                             )}
 
-                            <div id="recaptcha-container" className="flex flex-col items-center justify-center mb-6 w-full max-w-full overflow-x-auto">
+                            <div id="recaptcha-container" className="flex flex-col items-center justify-center mb-6 w-full max-w-full max-[360px]:scale-90 origin-center">
                                 {process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ? (
                                     <ReCAPTCHA
                                         sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
