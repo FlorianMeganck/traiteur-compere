@@ -4,10 +4,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CalendarDays, Clock, CreditCard, Gift, UtensilsCrossed, ShoppingCart, X, Plus, Minus, Check, Sparkles, ArrowRight } from "lucide-react";
+import { CalendarDays, Clock, CreditCard, Gift, UtensilsCrossed, ShoppingCart, X, Plus, Minus, Check, Sparkles, ArrowRight, ChefHat } from "lucide-react";
 
 import { MENU_DATA, isPlatVisible } from "../data/plats-prepares";
 import { useCart, CartItem } from "../hooks/useCart";
+
+const REASSURANCE_PILLS = [
+    {
+        icon: ChefHat,
+        label: "Fait maison à l'atelier",
+    },
+    {
+        icon: Clock,
+        label: "Commande J-2 (Lun, Mer, Ven)",
+    },
+    {
+        icon: Gift,
+        label: "10 plats achetés = le 11e offert",
+    },
+];
 
 export default function PlatsPrepares() {
     const { addToCart } = useCart();
@@ -138,7 +153,7 @@ export default function PlatsPrepares() {
     };
 
     return (
-        <main className="min-h-screen bg-gray-50 pb-24 relative overflow-x-hidden">
+        <main className="min-h-screen bg-gray-50 pb-16 sm:pb-24 relative overflow-x-hidden">
             {/* Toast Notification */}
             <AnimatePresence>
                 {toast && (
@@ -308,8 +323,8 @@ export default function PlatsPrepares() {
                 )}
             </AnimatePresence>
 
-            {/* HERO SECTION */}
-            <section className="relative min-h-[480px] sm:min-h-[520px] md:h-[60vh] flex items-center justify-center pt-44 sm:pt-48 md:pt-48 pb-14 md:pb-16">
+            {/* HERO SECTION COMPACT */}
+            <section className="relative min-h-[340px] sm:min-h-[420px] md:h-[50vh] md:min-h-[440px] flex items-center justify-center pt-40 sm:pt-44 md:pt-44 pb-16 sm:pb-20">
                 <div className="absolute inset-0">
                     <Image
                         src="https://images.unsplash.com/photo-1547592180-85f173990554?q=80&w=2070&auto=format&fit=crop"
@@ -322,127 +337,70 @@ export default function PlatsPrepares() {
                     <div className="absolute inset-0 bg-black/60" />
                 </div>
 
-                <div className="relative z-10 text-center px-4 max-w-4xl mx-auto">
+                <div className="relative z-10 text-center px-3.5 sm:px-6 max-w-4xl mx-auto">
                     <motion.div
-                        initial={{ opacity: 0, y: 30 }}
+                        initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.8 }}
+                        transition={{ duration: 0.7 }}
                     >
-                        <h1 className="text-4xl md:text-6xl font-serif text-white mb-6 leading-tight">
+                        <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif text-white mb-3 sm:mb-4 leading-tight">
                             Plats préparés maison : <br className="hidden md:block" />
-                            <span className="text-[#D4AF37]">Commande & menu du mois</span>
+                            <span className="text-[#D4AF37]">Commande &amp; menu du mois</span>
                         </h1>
-                        <p className="text-xl text-neutral-200 font-light tracking-wide">
+                        <p className="text-base sm:text-lg md:text-xl text-neutral-200 font-light tracking-wide">
                             Des saveurs maison, à votre table, chaque jour.
                         </p>
                     </motion.div>
                 </div>
             </section>
 
-            <div className="max-w-7xl mx-auto px-6 -mt-16 relative z-20">
-                {/* INTRO TEXT BOX */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.3, duration: 0.6 }}
-                    className="bg-white rounded-3xl p-8 md:p-12 shadow-xl border border-neutral-100 mb-20"
-                >
-                    <p className="text-neutral-600 text-base sm:text-lg leading-relaxed text-left md:text-center max-w-5xl mx-auto">
-                        Parce que bien manger ne devrait pas être un luxe réservé aux fêtes, nous cuisinons pour vous.
-                        Retrouvez chaque jour l&apos;exigence qui fait notre réputation depuis plus de deux siècles dans nos plats du terroir préparés avec passion. En famille ou entre collègues, profitez de repas sains et savoureux sans passer des heures aux fourneaux.
-                    </p>
-                </motion.div>
-
-                {/* HOW IT WORKS & LOYALTY */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-24">
-                    {/* Comment Commander */}
+            <div className="max-w-[1320px] mx-auto px-3.5 sm:px-6 lg:px-8 -mt-10 sm:-mt-14 relative z-20 space-y-10 sm:space-y-14 md:space-y-16">
+                {/* INTRO COMPACTE + 3 PILULES DE RÉASSURANCE */}
+                <div>
                     <motion.div
-                        initial={{ opacity: 0, x: -20 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        className="lg:col-span-2 bg-white p-8 rounded-3xl shadow-sm border border-neutral-200"
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.2, duration: 0.5 }}
+                        className="bg-white rounded-3xl p-4 sm:p-7 md:p-9 shadow-xl border border-neutral-100"
                     >
-                        <h2 className="text-2xl font-serif text-black mb-8 flex items-center gap-3">
-                            <span className="w-8 h-1 bg-[#D4AF37]"></span>
-                            Comment commander ?
-                        </h2>
-
-                        <ul className="space-y-6">
-                            <li className="flex items-start gap-4">
-                                <div className="bg-neutral-100 p-3 rounded-full text-[#D4AF37]">
-                                    <UtensilsCrossed size={20} />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-neutral-900 mb-1">1. Consultez le menu</h3>
-                                    <p className="text-neutral-600 text-sm leading-relaxed">Découvrez chaque semaine nos plats mijotés et potages maison directement dans le calendrier ci-dessous.</p>
-                                </div>
-                            </li>
-                            <li className="flex items-start gap-4">
-                                <div className="bg-neutral-100 p-3 rounded-full text-[#D4AF37]">
-                                    <ShoppingCart size={20} />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-neutral-900 mb-1">2. Ajoutez au panier</h3>
-                                    <p className="text-neutral-600 text-sm leading-relaxed">Sélectionnez vos plats et quantités directement sur cette page, puis validez votre panier pour accéder au formulaire de contact.</p>
-                                </div>
-                            </li>
-                            <li className="flex items-start gap-4">
-                                <div className="bg-neutral-100 p-3 rounded-full text-[#D4AF37]">
-                                    <Clock size={20} />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-neutral-900 mb-1">3. Délai de réservation</h3>
-                                    <p className="text-neutral-600 text-sm leading-relaxed">Passez commande au plus tard 2 jours avant le jour de retrait (Lundi, Mercredi ou Vendredi).</p>
-                                </div>
-                            </li>
-                            <li className="flex items-start gap-4">
-                                <div className="bg-neutral-100 p-3 rounded-full text-[#D4AF37]">
-                                    <CreditCard size={20} />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-neutral-900 mb-1">4. Paiement</h3>
-                                    <p className="text-neutral-600 text-sm leading-relaxed">Paiement par virement bancaire uniquement, confirmation de la commande à la réception du paiement. <br />Communication : Nom Prénom + N° de commande.</p>
-                                </div>
-                            </li>
-                        </ul>
+                        <p className="text-neutral-700 text-sm sm:text-base md:text-lg leading-snug sm:leading-relaxed text-left md:text-center max-w-4xl mx-auto">
+                            Cuisinés avec passion dans notre atelier de Saint-Georges-sur-Meuse selon un savoir-faire de plus de deux siècles, nos plats mijotés du terroir et potages maison sont prêts à réchauffer — pour savourer chaque jour des repas sains en famille ou entre collègues, sans passer des heures aux fourneaux.
+                        </p>
                     </motion.div>
 
-                    {/* Offre Fidélité */}
-                    <motion.div
-                        initial={{ opacity: 0, x: 20 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        className="lg:col-span-1 bg-black text-white p-8 rounded-3xl shadow-xl relative overflow-hidden flex flex-col justify-center border border-[#D4AF37]/30"
+                    {/* Barre de 3 pilules de réassurance */}
+                    <div
+                        aria-label="Points clés des plats préparés"
+                        className="pt-3.5 sm:pt-4 grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center justify-center gap-2 sm:gap-2.5"
                     >
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-[#D4AF37]/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3"></div>
-
-                        <div className="relative z-10 flex flex-col items-center text-center space-y-6">
-                            <div className="bg-[#D4AF37]/20 p-4 rounded-full text-[#D4AF37]">
-                                <Gift size={40} />
-                            </div>
-                            <h2 className="text-3xl font-serif text-[#D4AF37]">Offre Fidélité</h2>
-                            <p className="text-2xl font-light leading-relaxed">
-                                Pour chaque tranche de <strong className="font-bold">10 plats commandés</strong> dans le mois,<br />
-                                <span className="text-[#D4AF37] font-bold text-3xl block mt-2">le 11ème plat vous est offert.</span>
-                            </p>
-                            <div className="mt-4 pt-6 border-t border-white/20 w-full">
-                                <p className="text-neutral-400 text-xs uppercase tracking-widest">
-                                    Offre non cumulable. Valable par mois calendaire.
-                                </p>
-                            </div>
-                        </div>
-                    </motion.div>
+                        {REASSURANCE_PILLS.map((pill, idx) => {
+                            const IconComponent = pill.icon;
+                            return (
+                                <div
+                                    key={pill.label}
+                                    className={`bg-white/95 border border-[#D4AF37]/35 rounded-xl sm:rounded-full px-3 py-2 sm:px-4 sm:py-1.5 text-[11px] sm:text-xs font-medium text-neutral-800 shadow-2xs flex items-center justify-center sm:justify-start gap-1.5 leading-tight text-center sm:text-left ${
+                                        idx === 2 ? "col-span-2 sm:col-span-1" : ""
+                                    }`}
+                                >
+                                    <IconComponent size={13} className="text-[#927116] shrink-0" aria-hidden="true" />
+                                    <span>{pill.label}</span>
+                                </div>
+                            );
+                        })}
+                    </div>
                 </div>
 
-                {/* MENU DU MOIS */}
-                <div className="mb-24">
-                    <div className="text-center mb-12">
-                        <h2 className="text-3xl md:text-5xl font-serif text-neutral-900 mb-4">Le Menu du Mois</h2>
-                        <div className="w-16 h-1 bg-[#D4AF37] mx-auto rounded-full mb-8"></div>
+                {/* MENU DU MOIS (DÈS LE 1ER SCROLL) */}
+                <section aria-labelledby="heading-menu-mois">
+                    <div className="text-center mb-6 sm:mb-10">
+                        <h2 id="heading-menu-mois" className="text-3xl sm:text-4xl md:text-5xl font-serif text-neutral-900 mb-3 sm:mb-4">
+                            Le Menu du Mois
+                        </h2>
+                        <div className="w-16 h-1 bg-[#D4AF37] mx-auto rounded-full mb-5 sm:mb-7"></div>
 
                         {/* Notice Potage */}
-                        <div className="inline-block bg-[#D4AF37]/10 border border-[#D4AF37]/30 px-4 sm:px-6 py-3 rounded-2xl sm:rounded-full">
-                            <p className="text-[#8c7322] font-semibold text-sm md:text-base">
+                        <div className="inline-block bg-[#D4AF37]/10 border border-[#D4AF37]/30 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-2xl sm:rounded-full">
+                            <p className="text-[#8c7322] font-semibold text-xs sm:text-sm md:text-base leading-snug">
                                 🥣 <span className="uppercase tracking-wider">Potage maison : 4,00 €</span> <span className="font-normal">(disponible tout au long de la semaine en accompagnement de votre plat).</span>
                             </p>
                         </div>
@@ -450,29 +408,29 @@ export default function PlatsPrepares() {
 
                     {/* Menu Tabs ou Pause Saisonnière Fêtes */}
                     {!hasAnyAvailableMeal ? (
-                        <div className="bg-white rounded-3xl shadow-xl border border-[#D4AF37]/40 p-8 sm:p-12 md:p-14 text-center max-w-4xl mx-auto relative overflow-hidden">
+                        <div className="bg-white rounded-3xl shadow-xl border border-[#D4AF37]/40 p-4 sm:p-10 md:p-14 text-center max-w-4xl mx-auto relative overflow-hidden">
                             <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-[#D4AF37]/10 rounded-full blur-3xl" />
-                            <div className="relative z-10 space-y-6">
-                                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FAF6EB] border border-[#D4AF37]/40 text-[#927116] text-xs font-bold uppercase tracking-widest">
-                                    <Sparkles size={14} className="text-[#D4AF37]" />
+                            <div className="relative z-10 space-y-4 sm:space-y-6 py-2 sm:py-0">
+                                <div className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#FAF6EB] border border-[#D4AF37]/40 text-[#927116] text-[11px] sm:text-xs font-bold uppercase tracking-widest">
+                                    <Sparkles size={14} className="text-[#D4AF37]" aria-hidden="true" />
                                     <span>Pause Saisonnière • Période des Fêtes</span>
                                 </div>
 
-                                <h3 className="text-2xl sm:text-4xl font-serif text-black leading-snug">
+                                <h3 className="text-2xl sm:text-3xl md:text-4xl font-serif text-black leading-snug">
                                     Nos plats préparés de la semaine font une pause pour les Fêtes de fin d&apos;année
                                 </h3>
 
-                                <p className="text-neutral-600 text-base sm:text-lg font-light leading-relaxed max-w-2xl mx-auto">
+                                <p className="text-neutral-600 text-sm sm:text-base md:text-lg font-light leading-relaxed max-w-2xl mx-auto">
                                     Toute la brigade de notre atelier de Saint-Georges-sur-Meuse se consacre désormais à la préparation artisanale de vos <strong>Menus de Noël et de Nouvel An 2026</strong>. Retrouvez nos 3 formules 4 services et notre carte festive à emporter !
                                 </p>
 
-                                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
+                                <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
                                     <Link
                                         href="/menus-fetes"
-                                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-black hover:bg-[#D4AF37] text-[#D4AF37] hover:text-black font-bold text-xs sm:text-sm uppercase tracking-wider shadow-md hover:shadow-xl transition-all duration-300"
+                                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3.5 sm:py-4 rounded-full bg-black hover:bg-[#D4AF37] text-[#D4AF37] hover:text-black font-bold text-xs sm:text-sm uppercase tracking-wider shadow-md hover:shadow-xl transition-all duration-300"
                                     >
                                         <span>Découvrir les Menus de Fêtes 2026</span>
-                                        <ArrowRight size={16} />
+                                        <ArrowRight size={16} aria-hidden="true" />
                                     </Link>
                                 </div>
                             </div>
@@ -485,7 +443,7 @@ export default function PlatsPrepares() {
                                 <button
                                     key={menu.id}
                                     onClick={() => setActiveTab(menu.id)}
-                                    className={`flex-1 py-5 px-4 text-sm md:text-base font-bold uppercase tracking-widest transition-all duration-300 relative ${activeTab === menu.id
+                                    className={`flex-1 py-3.5 sm:py-5 px-2.5 sm:px-4 text-xs sm:text-sm md:text-base font-bold uppercase tracking-wider sm:tracking-widest transition-all duration-300 relative ${activeTab === menu.id
                                         ? "text-[#D4AF37] bg-neutral-50"
                                         : "text-neutral-500 hover:bg-neutral-50 hover:text-black"
                                         }`}
@@ -502,7 +460,7 @@ export default function PlatsPrepares() {
                         </div>
 
                         {/* Tab Content */}
-                        <div className="p-6 md:p-10">
+                        <div className="p-4 sm:p-6 md:p-10">
                             <AnimatePresence mode="wait">
                                 {displayedWeeks.map((menu) => (
                                     activeTab === menu.id && (
@@ -512,16 +470,16 @@ export default function PlatsPrepares() {
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, y: -10 }}
                                             transition={{ duration: 0.3 }}
-                                            className="space-y-8"
+                                            className="space-y-6 sm:space-y-8"
                                         >
                                             {/* Soups of the week */}
-                                            <div className="bg-neutral-50 p-6 rounded-2xl border border-neutral-200">
-                                                <h4 className="text-sm font-bold text-neutral-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                                    <CalendarDays size={16} /> Potages de la semaine
+                                            <div className="bg-neutral-50 p-4 sm:p-6 rounded-2xl border border-neutral-200">
+                                                <h4 className="text-xs sm:text-sm font-bold text-neutral-500 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                                    <CalendarDays size={16} aria-hidden="true" /> Potages de la semaine
                                                 </h4>
-                                                <div className="flex flex-wrap gap-4">
+                                                <div className="flex flex-wrap gap-2.5 sm:gap-4">
                                                     {menu.soups.map((soup, idx) => (
-                                                        <span key={idx} className="bg-white px-4 py-2 rounded-full text-black font-medium text-sm shadow-sm border border-neutral-100">
+                                                        <span key={idx} className="bg-white px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-black font-medium text-xs sm:text-sm shadow-sm border border-neutral-100">
                                                             {soup}
                                                         </span>
                                                     ))}
@@ -529,7 +487,7 @@ export default function PlatsPrepares() {
                                             </div>
 
                                             {/* Daily Meals Grid */}
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 md:gap-6">
                                                 {/* On filtre les plats avant de les afficher */}
                                                 {menu.days.filter(dayItem => isVisible(dayItem.day, menu.id)).length > 0 ? (
                                                     menu.days
@@ -546,33 +504,33 @@ export default function PlatsPrepares() {
                                                                     }
                                                                 }}
                                                                 key={idx}
-                                                                className="flex flex-col justify-between p-6 rounded-2xl border border-neutral-100 hover:border-[#D4AF37] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 bg-white group cursor-pointer relative overflow-hidden"
+                                                                className="flex flex-col justify-between p-4 sm:p-6 rounded-2xl border border-neutral-100 hover:border-[#D4AF37] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 bg-white group cursor-pointer relative overflow-hidden"
                                                             >
                                                                 <div className="absolute top-0 right-0 bg-[#D4AF37] text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                                                     Ajouter au panier
                                                                 </div>
                                                                 <div>
-                                                                    <h5 className="font-serif text-xl text-[#D4AF37] mb-2">
+                                                                    <h5 className="font-serif text-lg sm:text-xl text-[#D4AF37] mb-1.5 sm:mb-2">
                                                                         {dayItem.date.charAt(0).toUpperCase() + dayItem.date.slice(1).replace(/ 2026$/, '')}
                                                                     </h5>
-                                                                    <p className="text-neutral-700 leading-relaxed font-medium group-hover:text-black transition-colors">
+                                                                    <p className="text-neutral-700 text-sm sm:text-base leading-relaxed font-medium group-hover:text-black transition-colors">
                                                                         {dayItem.meal}
                                                                     </p>
                                                                 </div>
-                                                                <div className="mt-4 pt-4 border-t border-neutral-100 flex justify-between items-center group-hover:border-[#D4AF37]/30 transition-colors">
+                                                                <div className="mt-3.5 sm:mt-4 pt-3.5 sm:pt-4 border-t border-neutral-100 flex justify-between items-center group-hover:border-[#D4AF37]/30 transition-colors">
                                                                     <span className="text-xs text-neutral-400 uppercase tracking-widest">Prix unitaire</span>
-                                                                    <span className="font-bold text-lg text-black">{dayItem.price}</span>
+                                                                    <span className="font-bold text-base sm:text-lg text-black">{dayItem.price}</span>
                                                                 </div>
                                                             </div>
                                                         ))
                                                 ) : (
                                                     /* Message affiché quand la semaine est passée ou complète */
-                                                    <div className="col-span-full py-12 text-center bg-neutral-50 rounded-3xl border border-dashed border-neutral-200 animate-fade-in">
-                                                        <UtensilsCrossed className="mx-auto text-neutral-300 mb-4" size={40} />
-                                                        <p className="text-neutral-600 font-serif text-xl italic">
+                                                    <div className="col-span-full py-10 sm:py-12 px-4 text-center bg-neutral-50 rounded-3xl border border-dashed border-neutral-200 animate-fade-in">
+                                                        <UtensilsCrossed className="mx-auto text-neutral-300 mb-4" size={40} aria-hidden="true" />
+                                                        <p className="text-neutral-600 font-serif text-lg sm:text-xl italic">
                                                             Les commandes pour cette semaine sont désormais clôturées.
                                                         </p>
-                                                        <p className="text-sm text-neutral-400 mt-2">
+                                                        <p className="text-xs sm:text-sm text-neutral-400 mt-2">
                                                             Découvrez nos menus pour les semaines suivantes.
                                                         </p>
                                                     </div>
@@ -585,18 +543,99 @@ export default function PlatsPrepares() {
                         </div>
                     </div>
                     )}
-                </div>
+                </section>
+
+                {/* COMMENT COMMANDER & OFFRE FIDÉLITÉ */}
+                <section aria-labelledby="heading-comment-commander" className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
+                    {/* Comment Commander */}
+                    <motion.div
+                        initial={{ opacity: 0, x: -20 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true }}
+                        className="lg:col-span-2 bg-white p-4 sm:p-8 md:p-10 rounded-3xl shadow-sm border border-neutral-200"
+                    >
+                        <h2 id="heading-comment-commander" className="text-2xl sm:text-3xl font-serif text-black mb-5 sm:mb-8 flex items-center gap-3">
+                            <span className="w-7 sm:w-8 h-1 bg-[#D4AF37] rounded-full shrink-0" aria-hidden="true"></span>
+                            <span>Comment commander ?</span>
+                        </h2>
+
+                        <ul className="space-y-4 sm:space-y-6">
+                            <li className="flex items-start gap-3 sm:gap-4">
+                                <div className="bg-neutral-100 p-2.5 sm:p-3 rounded-full text-[#D4AF37] shrink-0">
+                                    <UtensilsCrossed size={18} className="sm:w-5 sm:h-5" aria-hidden="true" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-neutral-900 mb-0.5 sm:mb-1 text-sm sm:text-base">1. Consultez le menu</h3>
+                                    <p className="text-neutral-600 text-xs sm:text-sm leading-relaxed">Découvrez chaque semaine nos plats mijotés et potages maison directement dans le calendrier ci-dessus.</p>
+                                </div>
+                            </li>
+                            <li className="flex items-start gap-3 sm:gap-4">
+                                <div className="bg-neutral-100 p-2.5 sm:p-3 rounded-full text-[#D4AF37] shrink-0">
+                                    <ShoppingCart size={18} className="sm:w-5 sm:h-5" aria-hidden="true" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-neutral-900 mb-0.5 sm:mb-1 text-sm sm:text-base">2. Ajoutez au panier</h3>
+                                    <p className="text-neutral-600 text-xs sm:text-sm leading-relaxed">Sélectionnez vos plats et quantités directement sur cette page, puis validez votre panier pour accéder au formulaire de contact.</p>
+                                </div>
+                            </li>
+                            <li className="flex items-start gap-3 sm:gap-4">
+                                <div className="bg-neutral-100 p-2.5 sm:p-3 rounded-full text-[#D4AF37] shrink-0">
+                                    <Clock size={18} className="sm:w-5 sm:h-5" aria-hidden="true" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-neutral-900 mb-0.5 sm:mb-1 text-sm sm:text-base">3. Délai de réservation</h3>
+                                    <p className="text-neutral-600 text-xs sm:text-sm leading-relaxed">Passez commande au plus tard 2 jours avant le jour de retrait (Lundi, Mercredi ou Vendredi).</p>
+                                </div>
+                            </li>
+                            <li className="flex items-start gap-3 sm:gap-4">
+                                <div className="bg-neutral-100 p-2.5 sm:p-3 rounded-full text-[#D4AF37] shrink-0">
+                                    <CreditCard size={18} className="sm:w-5 sm:h-5" aria-hidden="true" />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-neutral-900 mb-0.5 sm:mb-1 text-sm sm:text-base">4. Paiement</h3>
+                                    <p className="text-neutral-600 text-xs sm:text-sm leading-relaxed">Paiement par virement bancaire uniquement, confirmation de la commande à la réception du paiement. <br />Communication : Nom Prénom + N° de commande.</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </motion.div>
+
+                    {/* Offre Fidélité */}
+                    <motion.div
+                        initial={{ opacity: 0, x: 20 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true }}
+                        className="lg:col-span-1 bg-black text-white p-5 sm:p-8 md:p-10 rounded-3xl shadow-xl relative overflow-hidden flex flex-col justify-center border border-[#D4AF37]/30"
+                    >
+                        <div className="absolute top-0 right-0 w-64 h-64 bg-[#D4AF37]/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
+
+                        <div className="relative z-10 flex flex-col items-center text-center space-y-4 sm:space-y-6">
+                            <div className="bg-[#D4AF37]/20 p-3.5 sm:p-4 rounded-full text-[#D4AF37]">
+                                <Gift size={36} className="sm:w-10 sm:h-10" aria-hidden="true" />
+                            </div>
+                            <h2 className="text-2xl sm:text-3xl font-serif text-[#D4AF37]">Offre Fidélité</h2>
+                            <p className="text-lg sm:text-2xl font-light leading-relaxed">
+                                Pour chaque tranche de <strong className="font-bold">10 plats commandés</strong> dans le mois,<br />
+                                <span className="text-[#D4AF37] font-bold text-2xl sm:text-3xl block mt-1.5 sm:mt-2">le 11ème plat vous est offert.</span>
+                            </p>
+                            <div className="mt-2 sm:mt-4 pt-4 sm:pt-6 border-t border-white/20 w-full">
+                                <p className="text-neutral-400 text-xs uppercase tracking-widest">
+                                    Offre non cumulable. Valable par mois calendaire.
+                                </p>
+                            </div>
+                        </div>
+                    </motion.div>
+                </section>
 
                 {/* FOOTER CTA */}
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    className="text-center bg-white p-12 rounded-3xl shadow-sm border border-neutral-100"
+                    className="text-center bg-white p-5 sm:p-8 md:p-12 rounded-3xl shadow-sm border border-neutral-100"
                 >
-                    <p className="text-neutral-500 italic mb-8 max-w-2xl mx-auto">
-                        *Menu susceptible d'évoluer en fonction des arrivages et de la saisonnalité.<br />
-                        Pour toute question, n'hésitez pas à nous contacter au <a href="tel:+32468385082" className="text-black font-semibold hover:text-[#D4AF37] transition-colors">+32 468 38 50 82</a>.
+                    <p className="text-neutral-500 text-sm sm:text-base italic max-w-2xl mx-auto">
+                        *Menu susceptible d&apos;évoluer en fonction des arrivages et de la saisonnalité.<br />
+                        Pour toute question, n&apos;hésitez pas à nous contacter au <a href="tel:+32468385082" className="text-black font-semibold hover:text-[#D4AF37] transition-colors">+32 468 38 50 82</a>.
                     </p>
                 </motion.div>
             </div>
