@@ -15,7 +15,6 @@ import {
     FestiveValidationMode
 } from "../data/menus-fetes";
 import { useCart } from "../hooks/useCart";
-import { mapCartItemsToGA4Items, trackPurchase } from "@/lib/analytics";
 import { getPlatsPickupDates, formatPlatsPickupDates } from "../data/plats-prepares";
 
 export default function Contact() {
@@ -1893,23 +1892,6 @@ function ContactForm() {
 
                 if (response.ok && result.success) {
                     setStatus("success");
-                    const txId = String(result.orderNumber || "").trim();
-                    const ga4Items = mapCartItemsToGA4Items(cartItems);
-                    const ga4PaymentType =
-                        isMenusFetes && validationMode === "acompte_30"
-                            ? "acompte_30"
-                            : "paiement_100";
-
-                    if (txId) {
-                        trackPurchase({
-                            transaction_id: txId,
-                            currency: "EUR",
-                            value: targetTotalPrice,
-                            payment_type: ga4PaymentType,
-                            items: ga4Items,
-                        });
-                    }
-
                     const joursUniques = Array.from(new Set(cartItems.map(item => item.badge || item.jour))).join(',');
                     const redirectJours = isMenusFetes ? (dateEvenementFormatted || '24 Décembre') : joursUniques;
                     clearCart();

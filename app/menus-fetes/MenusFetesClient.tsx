@@ -19,7 +19,6 @@ import {
     isEarlyBirdFestivePromoActive
 } from "../data/menus-fetes";
 import { useCart, CartItem } from "../hooks/useCart";
-import { trackAddToCart } from "@/lib/analytics";
 import { FESTIVE_FAQ } from "./festive-seo-data";
 
 const REASSURANCE_CARDS = [
@@ -244,18 +243,7 @@ export default function MenusFetesClient() {
     // Gestion des quantités dans le Livret de Table
     const getBookletDishQty = (dishId: string) => carteQuantities[dishId] || 0;
 
-    const setBookletDishQty = (dishId: string, delta: number, dish?: BookletDish) => {
-        if (delta > 0 && dish) {
-            trackAddToCart({
-                item_id: dish.id,
-                item_name: dish.title,
-                item_category: "À la carte Fêtes",
-                price: dish.price,
-                currency: "EUR",
-                quantity: delta,
-            });
-        }
-
+    const setBookletDishQty = (dishId: string, delta: number) => {
         setCarteQuantities(prev => {
             const current = prev[dishId] || 0;
             const updated = Math.max(0, current + delta);
@@ -940,7 +928,7 @@ export default function MenusFetesClient() {
                                                                                 {qty === 0 ? (
                                                                                     <button
                                                                                         type="button"
-                                                                                        onClick={() => setBookletDishQty(dish.id, 1, dish)}
+                                                                                        onClick={() => setBookletDishQty(dish.id, 1)}
                                                                                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-serif font-bold text-neutral-800 bg-white hover:bg-black hover:text-white border border-[#D4AF37]/50 shadow-2xs transition-all duration-200 cursor-pointer"
                                                                                         aria-label={`Choisir ${dish.title}`}
                                                                                     >
@@ -962,7 +950,7 @@ export default function MenusFetesClient() {
                                                                                         </span>
                                                                                         <button
                                                                                             type="button"
-                                                                                            onClick={() => setBookletDishQty(dish.id, 1, dish)}
+                                                                                            onClick={() => setBookletDishQty(dish.id, 1)}
                                                                                             className="w-7 h-7 rounded-full bg-black hover:bg-[#927116] text-white flex items-center justify-center font-bold text-xs transition-colors cursor-pointer"
                                                                                             aria-label={`Augmenter la quantité de ${dish.title}`}
                                                                                         >
