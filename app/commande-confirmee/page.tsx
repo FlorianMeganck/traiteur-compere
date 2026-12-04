@@ -12,6 +12,7 @@ import { Suspense, useRef, useState, useEffect } from "react";
 import QRCode from "react-qr-code";
 import { useCart } from "../hooks/useCart";
 import type { FestiveOrderItem } from "../lib/db";
+import { isAnalyticsConsentRefused } from "@/lib/analytics";
 
 interface LastOrderSummary {
     orderId?: string;
@@ -168,6 +169,7 @@ function CommandeConfirmeeContent() {
     // Tracking GTM DataLayer : événement purchase unique par transaction_id (protégé via sessionStorage)
     useEffect(() => {
         if (isLoading || !order || typeof window === "undefined") return;
+        if (isAnalyticsConsentRefused()) return;
 
         const txId = String(order.orderId || "").trim();
         if (!txId || txId === "NOEL-XXXXX") return;

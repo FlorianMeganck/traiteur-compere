@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShoppingCart, X, Trash2, Plus, Minus, ArrowRight } from "lucide-react";
 import { useCart } from "../hooks/useCart";
+import { mapCartItemsToGA4Items, trackBeginCheckout } from "@/lib/analytics";
 import { calculateFestiveOrderPricing } from "../data/menus-fetes";
 
 const NAV_LINKS = [
@@ -718,7 +719,18 @@ export default function Navbar() {
                                             )}
                                             <Link
                                                 href={isFestive ? "/contact?type=menus_fetes" : "/contact?type=plat_prepare"}
-                                                onClick={() => setIsCartOpen(false)}
+                                                onClick={() => {
+                                                    const checkoutTotalValue =
+                                                        isFestive && pricing.isEarlyBirdEligible && pricing.discountAmount > 0
+                                                            ? pricing.totalNet
+                                                            : cartTotal;
+                                                    trackBeginCheckout({
+                                                        currency: "EUR",
+                                                        value: checkoutTotalValue,
+                                                        items: mapCartItemsToGA4Items(cartItems),
+                                                    });
+                                                    setIsCartOpen(false);
+                                                }}
                                                 className="w-full bg-black hover:bg-[#D4AF37] text-white hover:text-black font-bold text-center py-4 px-6 rounded-xl flex justify-center items-center gap-2.5 uppercase tracking-wider text-sm transition-all duration-300 shadow-md hover:shadow-xl hover:scale-[1.01]"
                                             >
                                                 <span>Valider ma commande</span>
