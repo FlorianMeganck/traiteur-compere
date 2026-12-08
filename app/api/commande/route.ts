@@ -3,15 +3,19 @@ import { Resend } from 'resend';
 import crypto from 'crypto';
 import { MENU_DATA } from '../../data/plats-prepares';
 import {
-    MENUS_FETES_DATA,
     FORMULES_FETES,
     CARTE_FETES_ITEMS,
+    BOOKLET_PAGES,
+    FESTIVE_CALENDAR_DAYS,
+    findFestiveCalendarDay,
+    isFestiveDateJ4Locked,
     calculateFestiveOrderPricing,
     isFestiveCartItem,
     FestiveValidationMode
 } from '../../data/menus-fetes';
-import { insertFestiveOrder, buildFestiveOrderResume } from '../../lib/db';
+import { insertFestiveOrder, buildFestiveOrderResume, FestiveOrderItem } from '../../lib/db';
 import { buildEpcQrImageUrl } from '../../lib/festive-emails';
+import { escapeHtml, isValidEmailAddress } from '../../lib/escape-html';
 
 const resendApiKey = process.env.RESEND_API_KEY;
 const resend = (resendApiKey && resendApiKey.startsWith('re_')) ? new Resend(resendApiKey) : null;
@@ -46,6 +50,10 @@ export async function POST(req: Request) {
 
         if (!cleanNomInput || !cleanPrenomInput || !cleanMailInput || !normalizedTel) {
             return NextResponse.json({ success: false, error: 'Champs obligatoires manquants (Nom, Prénom, Email, Téléphone)' }, { status: 400 });
+        }
+
+        if (!isValidEmailAddress(cleanMailInput)) {
+            return NextResponse.json({ success: false, error: 'Format d\'adresse email invalide.' }, { status: 400 });
         }
 
         if (!cartItems || !Array.isArray(cartItems) || cartItems.length === 0) {
@@ -86,14 +94,14 @@ export async function POST(req: Request) {
             }
         }
 
-        // 2. Sécurité : Recalculer le prix côté serveur pour éviter toute manipulation
+        // 2. Sécurité : Reconstruction et certification stricte du panier côté serveur depuis les catalogues officiels
+        type VerifiedCartItem = FestiveOrderItem & { prixTotalLigne: number };
+        const verifiedCartItems: VerifiedCartItem[] = [];
+        const allBookletDishes = BOOKLET_PAGES.flatMap(p => p.subsections.flatMap(s => s.dishes));
+
         let finalTotalPrice = 0;
         let htmlCartDetails = '';
         let hasFestiveItem = false;
-
-        const isOrderFestiveContext = typeCommande === 'menus_fetes' ||
-            typeCommande === 'menu_fetes' ||
-            cartItems.some(i => isFestiveCartItem(i));
 
         const cleanDishTitle = (raw: unknown): string => {
             let str = String(raw || '').trim();
@@ -110,38 +118,108 @@ export async function POST(req: Request) {
             return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
         };
 
-        for (const item of cartItems) {
-            const isFestive = isFestiveCartItem(item) || isOrderFestiveContext;
-            const itemQty = Number(item.quantitePlat) || 1;
-            const itemNom = String(item.nomPlat || '');
+        for (const rawItem of cartItems) {
+            if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) {
+                return NextResponse.json(
+                    { success: false, error: 'Format d\'article du panier invalide.' },
+                    { status: 400 }
+                );
+            }
 
-            if (isFestive) {
+            const item = rawItem as Record<string, unknown>;
+            const rawQty = item.quantitePlat;
+            const itemQty = typeof rawQty === 'number'
+                ? rawQty
+                : (typeof rawQty === 'string' && rawQty.trim() !== '' ? Number(rawQty) : NaN);
+
+            if (!Number.isInteger(itemQty) || itemQty <= 0) {
+                return NextResponse.json(
+                    { success: false, error: 'Quantité d\'article invalide (doit être un entier strictement positif).' },
+                    { status: 400 }
+                );
+            }
+
+            const rawId = String(item.id || '').trim();
+            const rawIdLower = rawId.toLowerCase();
+            const rawNom = String(item.nomPlat || '').trim();
+            const rawNomLower = rawNom.toLowerCase();
+
+            const matchedFormule = FORMULES_FETES.find(f => {
+                const fId = f.id.toLowerCase();
+                const fTitle = f.title.toLowerCase();
+                return (
+                    rawIdLower === fId ||
+                    rawIdLower.startsWith(`${fId}-`) ||
+                    rawNomLower === fTitle ||
+                    rawNomLower.startsWith(`${fTitle} (`)
+                );
+            });
+
+            const matchedBookletDish = !matchedFormule
+                ? allBookletDishes.find(
+                    d =>
+                        d.title.toLowerCase() === rawNomLower ||
+                        (d.shortTitle && d.shortTitle.toLowerCase() === rawNomLower)
+                )
+                : undefined;
+
+            const matchedCarte = !matchedFormule
+                ? CARTE_FETES_ITEMS.find(c => {
+                    const cId = c.id.toLowerCase();
+                    return (
+                        rawIdLower === cId ||
+                        rawIdLower === `carte-${cId}` ||
+                        rawIdLower.startsWith(`carte-${cId}-`) ||
+                        c.title.toLowerCase() === rawNomLower ||
+                        (matchedBookletDish !== undefined && matchedBookletDish.id === c.id)
+                    );
+                })
+                : undefined;
+
+            if (matchedFormule || matchedCarte) {
                 hasFestiveItem = true;
-                const formule = FORMULES_FETES.find(f => (item.id && item.id.startsWith(f.id)) || f.title.toLowerCase() === itemNom.toLowerCase());
-                const carteItem = CARTE_FETES_ITEMS.find(c => c.id === item.id || (item.id && item.id.replace(/^carte-/, '') === c.id) || c.title.toLowerCase() === itemNom.toLowerCase());
-                const festiveMenu = MENUS_FETES_DATA.find(m => m.id === item.id || (item.id && item.id.startsWith(m.id)) || m.title.toLowerCase() === itemNom.toLowerCase());
+                const unitPrice = matchedFormule ? matchedFormule.price : matchedCarte!.price;
+                const itemTotal = Math.round(unitPrice * itemQty * 100) / 100;
+                finalTotalPrice = Math.round((finalTotalPrice + itemTotal) * 100) / 100;
 
-                const unitPrice = formule ? formule.price : (carteItem ? carteItem.price : (festiveMenu ? festiveMenu.price : (Number(item.prixUnitairePlat) || 49)));
-                const itemTotal = unitPrice * itemQty;
-                finalTotalPrice += itemTotal;
+                const officialNomPlat = matchedFormule
+                    ? `${matchedFormule.title} (${matchedFormule.price}€)`
+                    : matchedCarte!.title;
+                const officialBadge = matchedFormule ? 'Formule Fêtes' : matchedCarte!.categoryLabel;
+
+                const cleanCoursesSummary = matchedFormule && Array.isArray(item.coursesSummary)
+                    ? item.coursesSummary.map(s => String(s ?? '').trim()).filter(Boolean)
+                    : undefined;
+                const cleanCoursesDescription = matchedFormule
+                    ? (typeof item.coursesDescription === 'string' ? item.coursesDescription.trim() : '')
+                    : `${matchedCarte!.categoryLabel} • ${matchedCarte!.priceFormatted} / ${matchedCarte!.unitLabel}`;
+
+                verifiedCartItems.push({
+                    id: matchedFormule ? (rawId || matchedFormule.id) : `carte-${matchedCarte!.id}`,
+                    semaineId: 'menus-fetes',
+                    jour: matchedFormule ? 'Réveillon' : 'Fêtes',
+                    nomPlat: officialNomPlat,
+                    prixUnitairePlat: unitPrice,
+                    quantitePlat: itemQty,
+                    soupes: {},
+                    prixUnitaireSoupe: 0,
+                    prixTotalLigne: itemTotal,
+                    itemType: 'menu_fete',
+                    badge: officialBadge,
+                    ...(cleanCoursesSummary && cleanCoursesSummary.length > 0 ? { coursesSummary: cleanCoursesSummary } : {}),
+                    ...(cleanCoursesDescription ? { coursesDescription: cleanCoursesDescription } : {})
+                });
 
                 let dishes: string[] = [];
-                if (item.coursesSummary && Array.isArray(item.coursesSummary) && item.coursesSummary.length > 0) {
-                    dishes = item.coursesSummary.map(cleanDishTitle).filter(Boolean);
-                } else if (item.coursesDescription) {
-                    dishes = [String(item.coursesDescription).trim()];
-                } else if (festiveMenu && festiveMenu.courses) {
-                    dishes = [
-                        festiveMenu.courses.entrees?.[0]?.title,
-                        festiveMenu.courses.potages?.[0]?.title,
-                        festiveMenu.courses.plats?.[0]?.title,
-                        festiveMenu.courses.desserts?.[0]?.title
-                    ].filter(Boolean) as string[];
+                if (cleanCoursesSummary && cleanCoursesSummary.length > 0) {
+                    dishes = cleanCoursesSummary.map(cleanDishTitle).filter(Boolean);
+                } else if (cleanCoursesDescription) {
+                    dishes = [cleanCoursesDescription];
                 }
 
                 const coursesHtml = dishes.length > 0 ? `
                     <ul style="margin: 6px 0 0 0; padding: 0 0 0 14px; list-style-type: none; font-size: 12px; color: #555555; line-height: 1.55;">
-                        ${dishes.map(d => `<li style="margin-bottom: 2px;"><span style="color: #D4AF37; margin-right: 6px;">•</span>${d}</li>`).join('')}
+                        ${dishes.map(d => `<li style="margin-bottom: 2px;"><span style="color: #D4AF37; margin-right: 6px;">•</span>${escapeHtml(d)}</li>`).join('')}
                     </ul>
                 ` : '';
 
@@ -149,7 +227,7 @@ export async function POST(req: Request) {
                     <tr>
                         <td style="padding: 12px 14px; border-bottom: 1px solid #EFECE6; vertical-align: top;">
                             <div style="font-size: 13px; font-weight: bold; color: #1A1A1A;">
-                                ${itemNom || 'Menu de Fêtes'} <span style="font-weight: normal; color: #777777; font-size: 12px;">(${unitPrice.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €)</span>
+                                ${escapeHtml(officialNomPlat)} <span style="font-weight: normal; color: #777777; font-size: 12px;">(${unitPrice.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €)</span>
                             </div>
                             ${coursesHtml}
                         </td>
@@ -162,21 +240,95 @@ export async function POST(req: Request) {
                     </tr>
                 `;
             } else {
-                // Plats Préparés classiques
-                const weekData = MENU_DATA.find(m => m.id === item.semaineId);
-                const dayData = weekData?.days.find(d => d.day.toLowerCase() === (item.jour || '').toLowerCase());
+                // Si l'article est marqué festif mais n'appartient à aucun catalogue festif officiel -> rejet strict
+                if (
+                    isFestiveCartItem({
+                        id: rawId,
+                        itemType: typeof item.itemType === 'string' ? item.itemType : undefined,
+                        semaineId: typeof item.semaineId === 'string' ? item.semaineId : undefined,
+                        nomPlat: rawNom
+                    })
+                ) {
+                    return NextResponse.json(
+                        { success: false, error: 'Un ou plusieurs articles festifs sont inconnus au catalogue officiel.' },
+                        { status: 400 }
+                    );
+                }
 
-                const pricePlat = dayData ? parseFloat(dayData.price.replace(',', '.').replace(' €', '')) : (Number(item.prixUnitairePlat) || 12);
+                // Plats Préparés classiques : vérification stricte dans MENU_DATA
+                const rawSemaineId = String(item.semaineId || '').trim();
+                const rawJour = String(item.jour || '').trim();
+                const weekData = MENU_DATA.find(m => m.id === rawSemaineId);
+                const dayData = weekData?.days.find(d => d.day.toLowerCase() === rawJour.toLowerCase());
+
+                if (!weekData || !dayData) {
+                    return NextResponse.json(
+                        { success: false, error: 'Un ou plusieurs articles du panier sont inconnus au catalogue officiel.' },
+                        { status: 400 }
+                    );
+                }
+
+                const verifiedSoupes: Record<string, number> = {};
+                let totalSoupes = 0;
+
+                if (item.soupes !== undefined && item.soupes !== null) {
+                    if (typeof item.soupes !== 'object' || Array.isArray(item.soupes)) {
+                        return NextResponse.json(
+                            { success: false, error: 'Format de potages invalide.' },
+                            { status: 400 }
+                        );
+                    }
+
+                    for (const [soupKey, rawSoupVal] of Object.entries(item.soupes as Record<string, unknown>)) {
+                        const parsedSoupQty = typeof rawSoupVal === 'number'
+                            ? rawSoupVal
+                            : (typeof rawSoupVal === 'string' && rawSoupVal.trim() !== '' ? Number(rawSoupVal) : NaN);
+
+                        if (!Number.isInteger(parsedSoupQty) || parsedSoupQty < 0) {
+                            return NextResponse.json(
+                                { success: false, error: 'Quantité de potage invalide (doit être un entier positif ou nul).' },
+                                { status: 400 }
+                            );
+                        }
+
+                        if (parsedSoupQty > 0) {
+                            const matchedSoup = weekData.soups.find(
+                                s => s.toLowerCase() === soupKey.trim().toLowerCase()
+                            );
+                            if (!matchedSoup) {
+                                return NextResponse.json(
+                                    { success: false, error: 'Potage inconnu au catalogue officiel de la semaine.' },
+                                    { status: 400 }
+                                );
+                            }
+                            verifiedSoupes[matchedSoup] = (verifiedSoupes[matchedSoup] || 0) + parsedSoupQty;
+                            totalSoupes += parsedSoupQty;
+                        }
+                    }
+                }
+
+                const pricePlat = parseFloat(dayData.price.replace(',', '.').replace(' €', ''));
                 const pricePotage = 4;
-                const totalSoupes = Object.values(item.soupes || {}).reduce((a: number, b) => a + (Number(b) || 0), 0);
+                const itemTotal = Math.round(((pricePlat * itemQty) + (totalSoupes * pricePotage)) * 100) / 100;
+                finalTotalPrice = Math.round((finalTotalPrice + itemTotal) * 100) / 100;
 
-                const itemTotal = (pricePlat * itemQty) + (totalSoupes * pricePotage);
-                finalTotalPrice += itemTotal;
+                verifiedCartItems.push({
+                    id: `${weekData.id}-${dayData.day.toLowerCase()}`,
+                    semaineId: weekData.id,
+                    jour: dayData.day.toLowerCase(),
+                    nomPlat: dayData.meal,
+                    prixUnitairePlat: pricePlat,
+                    quantitePlat: itemQty,
+                    soupes: verifiedSoupes,
+                    prixUnitaireSoupe: pricePotage,
+                    prixTotalLigne: itemTotal,
+                    itemType: 'plat_prepare'
+                });
 
-                const soupesEntries = item.soupes ? Object.entries(item.soupes).filter(([, q]) => Number(q) > 0) : [];
+                const soupesEntries = Object.entries(verifiedSoupes).filter(([, q]) => q > 0);
                 const soupesHtml = soupesEntries.length > 0 ? `
                     <ul style="margin: 6px 0 0 0; padding: 0 0 0 14px; list-style-type: none; font-size: 12px; color: #555555; line-height: 1.55;">
-                        ${soupesEntries.map(([s, q]) => `<li style="margin-bottom: 2px;"><span style="color: #D4AF37; margin-right: 6px;">•</span>${q}x ${s}</li>`).join('')}
+                        ${soupesEntries.map(([s, q]) => `<li style="margin-bottom: 2px;"><span style="color: #D4AF37; margin-right: 6px;">•</span>${q}x ${escapeHtml(s)}</li>`).join('')}
                     </ul>
                 ` : '';
 
@@ -184,10 +336,10 @@ export async function POST(req: Request) {
                     <tr>
                         <td style="padding: 12px 14px; border-bottom: 1px solid #EFECE6; vertical-align: top;">
                             <div style="font-size: 13px; font-weight: bold; color: #1A1A1A;">
-                                ${dayData?.meal || itemNom}
+                                ${escapeHtml(dayData.meal)}
                             </div>
                             <div style="font-size: 11px; color: #777777; margin-top: 2px;">
-                                ${dayData?.day || item.jour || 'Plat du jour'}
+                                ${escapeHtml(dayData.day)}
                             </div>
                             ${soupesHtml}
                         </td>
@@ -202,23 +354,70 @@ export async function POST(req: Request) {
             }
         }
 
+        const isOrderFestiveContext =
+            typeCommande === 'menus_fetes' ||
+            typeCommande === 'menu_fetes' ||
+            verifiedCartItems.some(i => isFestiveCartItem(i));
         const isFestiveOrder = isOrderFestiveContext || hasFestiveItem;
         const orderTitle = isFestiveOrder ? 'Menus de Fêtes 2026' : 'Plats Préparés';
+        const now = new Date();
+
+        // 2.2 Validation serveur stricte de la date de repas Fêtes (calendrier officiel + verrou J-4 Europe/Brussels)
+        let verifiedFestiveDateLabel = '';
+        if (isFestiveOrder) {
+            const rawDateEvenement = typeof dateEvenement === 'string' ? dateEvenement.trim() : '';
+            const normalizedDateInput = rawDateEvenement.toLowerCase();
+            const matchedFestiveDay =
+                FESTIVE_CALENDAR_DAYS.find(
+                    d =>
+                        d.dateValue.toLowerCase() === normalizedDateInput ||
+                        d.dayFormatted.toLowerCase() === normalizedDateInput ||
+                        d.shortLabel.toLowerCase() === normalizedDateInput
+                ) || findFestiveCalendarDay(rawDateEvenement);
+
+            if (!matchedFestiveDay) {
+                return NextResponse.json(
+                    {
+                        success: false,
+                        error: 'Date de repas invalide ou hors calendrier officiel des Fêtes (du 20 décembre au 5 janvier).'
+                    },
+                    { status: 400 }
+                );
+            }
+
+            if (isFestiveDateJ4Locked(rawDateEvenement, now)) {
+                return NextResponse.json(
+                    {
+                        success: false,
+                        error: 'Le délai de réservation (J-4 avant la date de retrait) est expiré pour la date choisie.'
+                    },
+                    { status: 400 }
+                );
+            }
+
+            verifiedFestiveDateLabel = matchedFestiveDay.dayFormatted;
+        }
+
+        const effectiveDateEvenement = isFestiveOrder
+            ? verifiedFestiveDateLabel
+            : (typeof dateEvenement === 'string' ? dateEvenement.trim() : '');
 
         // Informations bancaires officielles
         const IBAN = "BE22 0689 4683 8447";
         const BIC = "GKCCBEBB";
         const BENEFICIAIRE = "JEAN COMPERE";
-        const cleanNom = String(Nom || '').trim().toUpperCase();
-        const cleanPrenom = String(Prenom || '').trim().toUpperCase();
-        const isAcompteMode = isFestiveOrder && validationMode === 'acompte_30';
+        const cleanNom = cleanNomInput.replace(/[\r\n]+/g, ' ').toUpperCase();
+        const cleanPrenom = cleanPrenomInput.replace(/[\r\n]+/g, ' ').toUpperCase();
 
-        // Calcul tarifaire certifié côté serveur (Early Bird -5% et acompte 30% / 100%)
+        // Calcul tarifaire certifié côté serveur (exclusivement sur verifiedCartItems)
+        const requestedValidationMode: FestiveValidationMode =
+            validationMode === 'acompte_30' ? 'acompte_30' : 'totalite_100';
         const festivePricing = calculateFestiveOrderPricing(
-            cartItems,
-            (validationMode as FestiveValidationMode) || 'totalite_100',
-            new Date()
+            verifiedCartItems,
+            requestedValidationMode,
+            now
         );
+        const isAcompteMode = isFestiveOrder && festivePricing.validationMode === 'acompte_30';
 
         const amountToPayNow = isFestiveOrder ? Number(festivePricing.amountToPayNow || 0) : Number(finalTotalPrice || 0);
         const totalNetPrice = isFestiveOrder ? Number(festivePricing.totalNet || 0) : Number(finalTotalPrice || 0);
@@ -238,7 +437,7 @@ export async function POST(req: Request) {
         if (isFestiveOrder) {
             const MAX_ID_ATTEMPTS = 10;
             let inserted = false;
-            const resumeCommande = buildFestiveOrderResume(cartItems, []);
+            const resumeCommande = buildFestiveOrderResume(verifiedCartItems, []);
 
             for (let attempt = 1; attempt <= MAX_ID_ATTEMPTS; attempt++) {
                 const candidateDigits = Math.floor(Math.random() * 90000) + 10000;
@@ -250,8 +449,8 @@ export async function POST(req: Request) {
                     nom: cleanNom,
                     email: cleanMailInput.toLowerCase(),
                     telephone: normalizedTel,
-                    repas_date: String(dateEvenement || '2026-12-24'),
-                    retrait_slot: String(creneauRetrait || ''),
+                    repas_date: verifiedFestiveDateLabel,
+                    retrait_slot: String(creneauRetrait || '').trim(),
                     payment_mode: isAcompteMode ? 'acompte_30' : 'total_100',
                     status: 'pending_payment',
                     validation_token: validationToken,
@@ -259,10 +458,10 @@ export async function POST(req: Request) {
                     early_bird_discount: festivePricing.discountAmount || 0,
                     amount_paid_initial: amountToPayNow,
                     balance_remaining: isAcompteMode ? (festivePricing.remainingBalance || 0) : 0,
-                    items: cartItems,
+                    items: verifiedCartItems,
                     additional_items: [],
                     resume_commande: resumeCommande,
-                    notes: details_projet || ''
+                    notes: String(details_projet || '')
                 });
 
                 if (ok) {
@@ -294,7 +493,7 @@ export async function POST(req: Request) {
         // QR Code EPC SEPA pour le montant choisi (30% ou 100%)
         const epcQrUrl = buildEpcQrImageUrl(amountToPayNow, COMMUNICATION);
 
-        // Totalisation de la production cuisine pour le traiteur
+        // Totalisation de la production cuisine pour le traiteur (sur verifiedCartItems)
         const kitchenTotals: Record<string, { category: string; count: number }> = {};
         const recordKitchenDish = (dishName: unknown, category: string, qty: number) => {
             if (!dishName) return;
@@ -306,7 +505,7 @@ export async function POST(req: Request) {
             kitchenTotals[cleanName].count += (Number(qty) || 1);
         };
 
-        for (const item of cartItems) {
+        for (const item of verifiedCartItems) {
             const isFestive = isFestiveCartItem(item) || isFestiveOrder;
             const qty = Number(item.quantitePlat) || 1;
 
@@ -333,8 +532,8 @@ export async function POST(req: Request) {
             .sort((a, b) => a[1].category.localeCompare(b[1].category) || a[0].localeCompare(b[0]))
             .map(([dish, info]) => `
                 <tr>
-                    <td style="padding: 8px 12px; border-bottom: 1px solid #EFECE6; font-size: 11px; color: #777777; font-weight: bold; text-transform: uppercase;">${info.category}</td>
-                    <td style="padding: 8px 12px; border-bottom: 1px solid #EFECE6; font-size: 13px; color: #1A1A1A;">${dish}</td>
+                    <td style="padding: 8px 12px; border-bottom: 1px solid #EFECE6; font-size: 11px; color: #777777; font-weight: bold; text-transform: uppercase;">${escapeHtml(info.category)}</td>
+                    <td style="padding: 8px 12px; border-bottom: 1px solid #EFECE6; font-size: 13px; color: #1A1A1A;">${escapeHtml(dish)}</td>
                     <td style="padding: 8px 12px; border-bottom: 1px solid #EFECE6; font-size: 14px; font-weight: bold; text-align: right; color: #B89327;">${info.count}</td>
                 </tr>
             `).join('');
@@ -441,24 +640,30 @@ export async function POST(req: Request) {
             timeZone: 'Europe/Brussels'
         }).format(new Date());
 
-        // 3. Préparation et envoi des emails via Resend (Sécurisé et non-bloquant)
+        // 3. Préparation et envoi groupé des emails via Resend (batch atomique : 1 seul appel API)
         if (resend) {
             try {
                 const fromAddress = 'Traiteur Compère <contact@traiteur-compere.be>';
                 const traiteurEmail = process.env.CONTACT_EMAIL || 'traiteurcompere@gmail.com';
+                const safeSubjectDate = String(effectiveDateEvenement || dateSoumission || 'Fêtes')
+                    .replace(/[\r\n]+/g, ' ')
+                    .trim();
+                const safeCreneauHtml = creneauRetrait
+                    ? String(creneauRetrait).split(' | ').map(part => escapeHtml(part)).join('<br/>')
+                    : '';
 
                 // Email au Traiteur (Atelier)
-                const { error: errTraiteur } = await resend.emails.send({
+                const emailTraiteur = {
                     from: fromAddress,
                     to: traiteurEmail,
-                    replyTo: Mail,
-                    subject: `[${formattedOrderNumber}] ${isFestiveOrder ? 'COMMANDE FETES' : 'COMMANDE PLATS'} - ${cleanNom} ${cleanPrenom} - ${dateSoumission || dateEvenement || 'Fêtes'}`,
+                    replyTo: cleanMailInput,
+                    subject: `[${formattedOrderNumber}] ${isFestiveOrder ? 'COMMANDE FETES' : 'COMMANDE PLATS'} - ${cleanNom} ${cleanPrenom} - ${safeSubjectDate}`,
                     html: `
                         <!DOCTYPE html>
                         <html lang="fr">
                         <head>
                             <meta charset="utf-8">
-                            <title>Commande Atelier - ${formattedOrderNumber}</title>
+                            <title>Commande Atelier - ${escapeHtml(formattedOrderNumber)}</title>
                         </head>
                         <body style="margin: 0; padding: 0; background-color: #F7F5F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1A1A1A;">
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F7F5F0; padding: 30px 12px;">
@@ -472,10 +677,10 @@ export async function POST(req: Request) {
                                                         COMMANDE ATELIER
                                                     </div>
                                                     <h1 style="margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 22px; font-weight: 700; letter-spacing: 2px; color: #1A1A1A; text-transform: uppercase;">
-                                                        NOUVELLE COMMANDE ${orderTitle.toUpperCase()}
+                                                        NOUVELLE COMMANDE ${escapeHtml(orderTitle.toUpperCase())}
                                                     </h1>
                                                     <div style="margin-top: 12px; display: inline-block; background-color: #F7F5F0; border: 1px solid #E8E2D5; border-radius: 9999px; padding: 5px 16px; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #1A1A1A;">
-                                                        RÉFÉRENCE • ${formattedOrderNumber}
+                                                        RÉFÉRENCE • ${escapeHtml(formattedOrderNumber)}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -491,34 +696,34 @@ export async function POST(req: Request) {
                                                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 13px; line-height: 1.6;">
                                                             <tr>
                                                                 <td style="padding: 2px 0; width: 35%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Client :</td>
-                                                                <td style="padding: 2px 0; color: #1A1A1A; font-weight: 700;">${Nom} ${Prenom}</td>
+                                                                <td style="padding: 2px 0; color: #1A1A1A; font-weight: 700;">${escapeHtml(cleanNomInput)} ${escapeHtml(cleanPrenomInput)}</td>
                                                             </tr>
                                                             <tr>
                                                                 <td style="padding: 2px 0; width: 35%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Email :</td>
-                                                                <td style="padding: 2px 0; color: #1A1A1A;"><a href="mailto:${Mail}" style="color: #1A1A1A; text-decoration: none;">${Mail}</a></td>
+                                                                <td style="padding: 2px 0; color: #1A1A1A;"><a href="mailto:${escapeHtml(cleanMailInput)}" style="color: #1A1A1A; text-decoration: none;">${escapeHtml(cleanMailInput)}</a></td>
                                                             </tr>
                                                             <tr>
                                                                 <td style="padding: 2px 0; width: 35%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Téléphone :</td>
-                                                                <td style="padding: 2px 0; color: #1A1A1A;"><a href="tel:${normalizedTel}" style="color: #1A1A1A; text-decoration: none; font-weight: 600;">${normalizedTel}</a></td>
+                                                                <td style="padding: 2px 0; color: #1A1A1A;"><a href="tel:${escapeHtml(normalizedTel)}" style="color: #1A1A1A; text-decoration: none; font-weight: 600;">${escapeHtml(normalizedTel)}</a></td>
                                                             </tr>
                                                             ${Societe === 'Oui' ? `
                                                             <tr>
                                                                 <td style="padding: 2px 0; width: 35%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Société :</td>
-                                                                <td style="padding: 2px 0; color: #1A1A1A; font-weight: 600;">${Nom_Societe || 'Oui'}</td>
+                                                                <td style="padding: 2px 0; color: #1A1A1A; font-weight: 600;">${escapeHtml(String(Nom_Societe || '').trim() || 'Oui')}</td>
                                                             </tr>` : ''}
-                                                            ${dateEvenement ? `
+                                                            ${effectiveDateEvenement ? `
                                                             <tr>
                                                                 <td style="padding: 4px 0; width: 35%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Date du repas :</td>
-                                                                <td style="padding: 4px 0; color: #B89327; font-weight: 700;">${dateEvenement}</td>
+                                                                <td style="padding: 4px 0; color: #B89327; font-weight: 700;">${escapeHtml(effectiveDateEvenement)}</td>
                                                             </tr>` : ''}
-                                                            ${creneauRetrait ? `
+                                                            ${safeCreneauHtml ? `
                                                             <tr>
                                                                 <td style="padding: 4px 0; width: 35%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Retrait à l'atelier :</td>
-                                                                <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600; line-height: 1.45;">${String(creneauRetrait).split(' | ').join('<br/>')}</td>
+                                                                <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600; line-height: 1.45;">${safeCreneauHtml}</td>
                                                             </tr>` : ''}
                                                             <tr>
                                                                 <td style="padding: 2px 0; width: 35%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Date de saisie :</td>
-                                                                <td style="padding: 2px 0; color: #555555;">${submittedAtFormatted}</td>
+                                                                <td style="padding: 2px 0; color: #555555;">${escapeHtml(submittedAtFormatted)}</td>
                                                             </tr>
                                                             ${isFestiveOrder ? `
                                                             <tr>
@@ -546,7 +751,7 @@ export async function POST(req: Request) {
                                                         <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B89327; margin-bottom: 6px;">
                                                             REMARQUES DU CLIENT / ALLERGIES
                                                         </div>
-                                                        <div style="font-size: 13px; color: #1A1A1A; line-height: 1.5; white-space: pre-line;">${details_projet}</div>
+                                                        <div style="font-size: 13px; color: #1A1A1A; line-height: 1.5; white-space: pre-line;">${escapeHtml(details_projet)}</div>
                                                     </div>` : ''}
 
                                                     ${isFestiveOrder && confirmPaymentUrl ? `
@@ -559,16 +764,16 @@ export async function POST(req: Request) {
                                                             Dès que le virement de <strong>${amountToPayNow.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</strong> apparaît sur votre compte bancaire, cliquez ci-dessous pour valider la commande et envoyer automatiquement l'e-mail de confirmation définitive au client :
                                                         </p>
                                                         <div style="margin: 0 0 16px 0; font-family: monospace; font-size: 12px; color: #3D5242; background-color: #FFFFFF; border: 1px solid #CBE2CB; border-radius: 6px; padding: 8px 10px; display: inline-block;">
-                                                            Com. attendue : <strong>${COMMUNICATION}</strong>
+                                                            Com. attendue : <strong>${escapeHtml(COMMUNICATION)}</strong>
                                                         </div>
                                                         <div>
-                                                            <a href="${confirmPaymentUrl}"
+                                                            <a href="${escapeHtml(confirmPaymentUrl)}"
                                                                style="display: inline-block; background-color: #246131; color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; font-weight: 700; padding: 14px 26px; border-radius: 9999px; text-decoration: none; box-shadow: 0 3px 10px rgba(36,97,49,0.28);">
                                                                 ✓ Valider la réception du paiement (${amountToPayNow.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €)
                                                             </a>
                                                         </div>
                                                         <div style="margin-top: 12px; font-size: 11px; color: #666666; word-break: break-all;">
-                                                            Lien direct : <a href="${confirmPaymentUrl}" style="color: #246131;">${confirmPaymentUrl}</a>
+                                                            Lien direct : <a href="${escapeHtml(confirmPaymentUrl)}" style="color: #246131;">${escapeHtml(confirmPaymentUrl)}</a>
                                                         </div>
                                                     </div>` : ''}
                                                 </td>
@@ -587,20 +792,16 @@ export async function POST(req: Request) {
                         </body>
                         </html>
                     `
-                });
-
-                if (errTraiteur) {
-                    console.error("Erreur Resend email traiteur :", errTraiteur);
-                }
+                };
 
                 // E-mail n°1 au Client (Envoyé immédiatement à la soumission — En attente de règlement)
                 const clientSubject = isFestiveOrder
                     ? 'Votre réservation Fêtes est enregistrée (En attente de règlement)'
                     : `Confirmation de votre réservation ${formattedOrderNumber} - Maison Compère`;
 
-                const { error: errClient } = await resend.emails.send({
+                const emailClient = {
                     from: fromAddress,
-                    to: Mail,
+                    to: cleanMailInput,
                     replyTo: 'contact@traiteur-compere.be',
                     subject: clientSubject,
                     html: `
@@ -609,7 +810,7 @@ export async function POST(req: Request) {
                         <head>
                             <meta charset="utf-8">
                             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                            <title>${clientSubject}</title>
+                            <title>${escapeHtml(clientSubject)}</title>
                         </head>
                         <body style="margin: 0; padding: 0; background-color: #F7F5F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1A1A1A; -webkit-font-smoothing: antialiased;">
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F7F5F0; padding: 30px 12px;">
@@ -630,7 +831,7 @@ export async function POST(req: Request) {
                                                     
                                                     <!-- BADGE STATUT -->
                                                     <div style="display: inline-block; background-color: #FAF6EB; border: 1px solid #E8D8A6; border-radius: 9999px; padding: 6px 18px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #8A6D1F;">
-                                                        ${isFestiveOrder ? `EN ATTENTE DE RÈGLEMENT • N° ${formattedOrderNumber}` : `RÉSERVATION ENREGISTRÉE • N° ${formattedOrderNumber}`}
+                                                        ${isFestiveOrder ? `EN ATTENTE DE RÈGLEMENT • N° ${escapeHtml(formattedOrderNumber)}` : `RÉSERVATION ENREGISTRÉE • N° ${escapeHtml(formattedOrderNumber)}`}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -639,10 +840,10 @@ export async function POST(req: Request) {
                                             <tr>
                                                 <td style="padding: 32px 32px 24px 32px;">
                                                     <p style="margin: 0 0 16px 0; font-size: 15px; color: #1A1A1A; line-height: 1.5;">
-                                                        Bonjour <strong>${cleanCapitalize(Prenom)}</strong>,
+                                                        Bonjour <strong>${escapeHtml(cleanCapitalize(cleanPrenomInput))}</strong>,
                                                     </p>
                                                     <p style="margin: 0 0 24px 0; font-size: 14px; color: #555555; line-height: 1.6;">
-                                                        Nous vous remercions chaleureusement pour votre commande. Votre réservation pour vos <strong>${orderTitle}</strong> a bien été enregistrée sous la référence <strong>${formattedOrderNumber}</strong>.
+                                                        Nous vous remercions chaleureusement pour votre commande. Votre réservation pour vos <strong>${escapeHtml(orderTitle)}</strong> a bien été enregistrée sous la référence <strong>${escapeHtml(formattedOrderNumber)}</strong>.
                                                     </p>
 
                                                     <!-- ENCART ACTION REQUISE (VIREMENT SOUS 48H) -->
@@ -668,15 +869,15 @@ export async function POST(req: Request) {
                                                             MODALITÉS DE RETRAIT
                                                         </div>
                                                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 13px; line-height: 1.55;">
-                                                            ${dateEvenement ? `
+                                                            ${effectiveDateEvenement ? `
                                                             <tr>
                                                                 <td style="padding: 4px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Date du repas :</td>
-                                                                <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600; vertical-align: top;">${dateEvenement}</td>
+                                                                <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600; vertical-align: top;">${escapeHtml(effectiveDateEvenement)}</td>
                                                             </tr>` : ''}
-                                                            ${creneauRetrait ? `
+                                                            ${safeCreneauHtml ? `
                                                             <tr>
                                                                 <td style="padding: 6px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Créneau de retrait :</td>
-                                                                <td style="padding: 6px 0; color: #1A1A1A; font-weight: 600; vertical-align: top; line-height: 1.45;">${String(creneauRetrait).split(' | ').join('<br/>')}</td>
+                                                                <td style="padding: 6px 0; color: #1A1A1A; font-weight: 600; vertical-align: top; line-height: 1.45;">${safeCreneauHtml}</td>
                                                             </tr>` : ''}
                                                             <tr>
                                                                 <td style="padding: 6px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Lieu de retrait :</td>
@@ -710,7 +911,7 @@ export async function POST(req: Request) {
                                                             <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #1A1A1A; margin-bottom: 10px;">
                                                                 Scanner avec votre application bancaire
                                                             </div>
-                                                            <img src="${epcQrUrl}" width="180" height="180" alt="QR Code SEPA EPC - ${amountToPayNow.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €" style="display: block; margin: 0 auto; border-radius: 6px;" />
+                                                            <img src="${escapeHtml(epcQrUrl)}" width="180" height="180" alt="QR Code SEPA EPC - ${amountToPayNow.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €" style="display: block; margin: 0 auto; border-radius: 6px;" />
                                                             <div style="font-size: 12px; color: #777777; margin-top: 8px;">
                                                                 Montant pré-rempli : <strong style="color: #B89327;">${amountToPayNow.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</strong> (virement sous 48h)
                                                             </div>
@@ -719,17 +920,17 @@ export async function POST(req: Request) {
                                                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 13px; line-height: 1.6;">
                                                             <tr>
                                                                 <td style="padding: 3px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;">Bénéficiaire :</td>
-                                                                <td style="padding: 3px 0; color: #1A1A1A; font-weight: 600;">${BENEFICIAIRE}</td>
+                                                                <td style="padding: 3px 0; color: #1A1A1A; font-weight: 600;">${escapeHtml(BENEFICIAIRE)}</td>
                                                             </tr>
                                                             <tr>
                                                                 <td style="padding: 5px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;">IBAN :</td>
                                                                 <td style="padding: 5px 0;">
-                                                                    <code style="font-family: monospace; font-size: 14px; font-weight: 700; color: #1A1A1A; background-color: #EDE8DF; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.5px;">${IBAN}</code>
+                                                                    <code style="font-family: monospace; font-size: 14px; font-weight: 700; color: #1A1A1A; background-color: #EDE8DF; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.5px;">${escapeHtml(IBAN)}</code>
                                                                 </td>
                                                             </tr>
                                                             <tr>
                                                                 <td style="padding: 3px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;">BIC :</td>
-                                                                <td style="padding: 3px 0; color: #1A1A1A; font-weight: 600;">${BIC}</td>
+                                                                <td style="padding: 3px 0; color: #1A1A1A; font-weight: 600;">${escapeHtml(BIC)}</td>
                                                             </tr>
                                                         </table>
 
@@ -739,7 +940,7 @@ export async function POST(req: Request) {
                                                                 Communication obligatoire du virement :
                                                             </div>
                                                             <div style="font-family: monospace; font-size: 15px; font-weight: 700; color: #1A1A1A; letter-spacing: 0.5px;">
-                                                                ${COMMUNICATION}
+                                                                ${escapeHtml(COMMUNICATION)}
                                                             </div>
                                                         </div>
 
@@ -775,10 +976,11 @@ export async function POST(req: Request) {
                         </body>
                         </html>
                     `
-                });
+                };
 
-                if (errClient) {
-                    console.error("Erreur Resend email client :", errClient);
+                const { error: errBatch } = await resend.batch.send([emailTraiteur, emailClient]);
+                if (errBatch) {
+                    console.error("Erreur Resend batch commande (traiteur + client) :", errBatch);
                 }
             } catch (emailError) {
                 console.error("Exception d'envoi d'email Resend (non bloquante) :", emailError);

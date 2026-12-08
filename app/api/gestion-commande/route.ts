@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
-import { getFestiveOrder, updateFestiveOrderAdditions, FestiveOrderItem } from '../../lib/db';
+import {
+    getFestiveOrder,
+    updateFestiveOrderAdditions,
+    FestiveOrderItem,
+    FestiveOrderRecord
+} from '../../lib/db';
 import {
     FORMULES_FETES,
     CARTE_FETES_ITEMS,
@@ -8,6 +13,7 @@ import {
 } from '../../data/menus-fetes';
 import { parseRepasDate, getDiffCalendarDays } from '../../lib/festive-reminders';
 import { buildEpcQrImageUrl } from '../../lib/festive-emails';
+import { escapeHtml, isValidEmailAddress } from '../../lib/escape-html';
 
 const resendApiKey = process.env.RESEND_API_KEY;
 const resend = (resendApiKey && resendApiKey.startsWith('re_')) ? new Resend(resendApiKey) : null;
@@ -21,6 +27,39 @@ export type CanAdjustReason =
     | 'deadline_passed'
     | 'status_locked'
     | null;
+
+export type PublicFestiveOrderDTO = Omit<
+    FestiveOrderRecord,
+    | 'validation_token'
+    | 'balance_validation_token'
+    | 'payment_validated_at'
+    | 'balance_validated_at'
+    | 'reminder_sent_at'
+>;
+
+function toPublicOrderDTO(order: FestiveOrderRecord): PublicFestiveOrderDTO {
+    return {
+        id: order.id,
+        created_at: order.created_at,
+        updated_at: order.updated_at,
+        prenom: order.prenom,
+        nom: order.nom,
+        email: order.email,
+        telephone: order.telephone,
+        repas_date: order.repas_date,
+        retrait_slot: order.retrait_slot,
+        payment_mode: order.payment_mode,
+        status: order.status,
+        total_initial: order.total_initial,
+        early_bird_discount: order.early_bird_discount,
+        amount_paid_initial: order.amount_paid_initial,
+        balance_remaining: order.balance_remaining,
+        items: order.items,
+        additional_items: order.additional_items,
+        resume_commande: order.resume_commande,
+        notes: order.notes
+    };
+}
 
 // Vérifie si l'ajustement est encore possible (J-7 avant le retrait au plus tôt, fail-closed si date invalide)
 function isAdjustmentAllowed(repasDateStr: string, currentDate: Date = new Date()): boolean {
@@ -169,7 +208,15 @@ export async function GET(req: Request) {
             }, { status: 400 });
         }
 
-        const order = await getFestiveOrder(orderId, email);
+        const cleanEmail = email.trim().toLowerCase();
+        if (!isValidEmailAddress(cleanEmail)) {
+            return NextResponse.json({
+                success: false,
+                error: 'Format d\'adresse email invalide.'
+            }, { status: 400 });
+        }
+
+        const order = await getFestiveOrder(orderId, cleanEmail);
 
         if (!order) {
             return NextResponse.json({
@@ -183,7 +230,7 @@ export async function GET(req: Request) {
 
         return NextResponse.json({
             success: true,
-            order,
+            order: toPublicOrderDTO(order),
             canAdjust: adjustability.canAdjust,
             canAdjustReason: adjustability.canAdjustReason,
             adjustmentMessage: adjustability.adjustmentMessage,
@@ -210,11 +257,16 @@ export async function POST(req: Request) {
             return NextResponse.json({ success: false, error: 'Paramètres manquants' }, { status: 400 });
         }
 
+        const cleanEmail = String(email).trim().toLowerCase();
+        if (!isValidEmailAddress(cleanEmail)) {
+            return NextResponse.json({ success: false, error: 'Format d\'adresse email invalide.' }, { status: 400 });
+        }
+
         if (!Array.isArray(additionalItems) || additionalItems.length === 0) {
             return NextResponse.json({ success: false, error: 'Aucun article ajouté' }, { status: 400 });
         }
 
-        const existingOrder = await getFestiveOrder(orderId, email);
+        const existingOrder = await getFestiveOrder(orderId, cleanEmail);
         if (!existingOrder) {
             return NextResponse.json({ success: false, error: 'Commande introuvable' }, { status: 404 });
         }
@@ -256,34 +308,40 @@ export async function POST(req: Request) {
         // Mise à jour en base de données
         const updatedOrder = await updateFestiveOrderAdditions(
             orderId,
-            email,
+            cleanEmail,
             verifiedAdditions,
             newBalanceTotal
         );
+
+        if (!updatedOrder) {
+            return NextResponse.json({ success: false, error: 'Commande introuvable lors de la mise à jour.' }, { status: 404 });
+        }
 
         // Préparation des informations bancaires et du QR Code SEPA EPC actualisé
         const IBAN = "BE22 0689 4683 8447";
         const BIC = "GKCCBEBB";
         const BENEFICIAIRE = "JEAN COMPERE";
-        const fullNameUpper = `${existingOrder.nom.toUpperCase()} ${existingOrder.prenom.toUpperCase()}`.trim();
+        const fullNameUpper = `${existingOrder.nom.toUpperCase()} ${existingOrder.prenom.toUpperCase()}`
+            .replace(/[\r\n]+/g, ' ')
+            .trim();
         const COMMUNICATION_SOLDE = `${existingOrder.id} - SOLDE FINAL - ${fullNameUpper}`;
         const avenantQrUrl = newBalanceTotal > 0
             ? buildEpcQrImageUrl(newBalanceTotal, COMMUNICATION_SOLDE)
             : '';
 
-        // Tableau HTML des ajouts (montants certifiés serveur)
+        // Tableau HTML des ajouts (montants certifiés serveur + échappement HTML)
         const addedRowsHTML = verifiedAdditions.map(item => `
             <tr>
                 <td style="padding: 10px 14px; border-bottom: 1px solid #EFECE6; font-size: 13px; color: #1A1A1A;">
-                    <strong>${item.nomPlat || 'Mets ajouté'}</strong>
+                    <strong>${escapeHtml(item.nomPlat || 'Mets ajouté')}</strong>
                     ${item.coursesSummary && item.coursesSummary.length > 0 ? `
                         <div style="font-size: 11px; color: #666666; margin-top: 2px;">
-                            ${item.coursesSummary.join(' • ')}
+                            ${item.coursesSummary.map(s => escapeHtml(s)).join(' • ')}
                         </div>
                     ` : ''}
                 </td>
                 <td style="padding: 10px 14px; border-bottom: 1px solid #EFECE6; text-align: center; font-weight: bold; font-size: 13px; color: #1A1A1A;">
-                    ${item.quantitePlat || 1}
+                    ${Number(item.quantitePlat || 1)}
                 </td>
                 <td style="padding: 10px 14px; border-bottom: 1px solid #EFECE6; text-align: right; font-weight: bold; font-size: 13px; color: #B89327; white-space: nowrap;">
                     ${Number(item.prixTotalLigne || 0).toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €
@@ -296,11 +354,21 @@ export async function POST(req: Request) {
             try {
                 const fromAddress = 'Traiteur Compère <contact@traiteur-compere.be>';
                 const traiteurEmail = process.env.CONTACT_EMAIL || 'traiteurcompere@gmail.com';
+                const balanceToken = updatedOrder.balance_validation_token || existingOrder.balance_validation_token;
+                const baseUrl = (
+                    process.env.NEXT_PUBLIC_SITE_URL ||
+                    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+                        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+                        : 'https://www.traiteur-compere.be')
+                ).replace(/\/$/, '');
+                const balanceConfirmUrl = balanceToken
+                    ? `${baseUrl}/api/orders/confirm-payment?token=${encodeURIComponent(balanceToken)}&step=balance`
+                    : '';
 
-                const avenantEmailHtml = `
+                const buildAvenantEmailHtml = (includeTraiteurValidationBox: boolean) => `
                     <!DOCTYPE html>
                     <html lang="fr">
-                    <head><meta charset="utf-8"><title>Avenant Commande ${existingOrder.id}</title></head>
+                    <head><meta charset="utf-8"><title>Avenant Commande ${escapeHtml(existingOrder.id)}</title></head>
                     <body style="margin: 0; padding: 0; background-color: #F7F5F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1A1A1A;">
                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F7F5F0; padding: 30px 12px;">
                             <tr>
@@ -315,7 +383,7 @@ export async function POST(req: Request) {
                                                     CONFIRMATION DES AJOUTS &amp; SOLDE
                                                 </h1>
                                                 <div style="margin-top: 10px; display: inline-block; background-color: #F7F5F0; border: 1px solid #E8E2D5; border-radius: 9999px; padding: 5px 16px; font-size: 11px; font-weight: 700; color: #1A1A1A;">
-                                                    COMMANDE N° ${existingOrder.id}
+                                                    COMMANDE N° ${escapeHtml(existingOrder.id)}
                                                 </div>
                                             </td>
                                         </tr>
@@ -323,7 +391,7 @@ export async function POST(req: Request) {
                                         <tr>
                                             <td style="padding: 28px 32px;">
                                                 <p style="margin: 0 0 18px 0; font-size: 14px; line-height: 1.6; color: #333333;">
-                                                    Bonjour <strong>${existingOrder.prenom} ${existingOrder.nom}</strong>,<br/>
+                                                    Bonjour <strong>${escapeHtml(existingOrder.prenom)} ${escapeHtml(existingOrder.nom)}</strong>,<br/>
                                                     Vos ajustements de commande ont bien été enregistrés par notre atelier.
                                                 </p>
 
@@ -376,26 +444,39 @@ export async function POST(req: Request) {
                                                         <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #1A1A1A; margin-bottom: 10px;">
                                                             Scanner avec votre application bancaire
                                                         </div>
-                                                        <img src="${avenantQrUrl}" width="180" height="180" alt="QR Code SEPA EPC - Nouveau solde ${newBalanceTotal.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €" style="display: block; margin: 0 auto; border-radius: 6px;" />
+                                                        <img src="${escapeHtml(avenantQrUrl)}" width="180" height="180" alt="QR Code SEPA EPC - Nouveau solde ${newBalanceTotal.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €" style="display: block; margin: 0 auto; border-radius: 6px;" />
                                                         <div style="font-size: 12px; color: #777777; margin-top: 8px;">
                                                             Nouveau solde pré-rempli : <strong style="color: #B89327;">${newBalanceTotal.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</strong>
                                                         </div>
                                                     </div>
                                                     ` : ''}
 
-                                                    <div style="font-size: 13px; margin-bottom: 6px;">Bénéficiaire : <strong>${BENEFICIAIRE}</strong></div>
-                                                    <div style="font-size: 13px; margin-bottom: 6px;">IBAN : <strong style="font-family: monospace; background-color: #EDE8DF; padding: 2px 6px; border-radius: 4px;">${IBAN}</strong></div>
-                                                    <div style="font-size: 13px; margin-bottom: 12px;">BIC : <strong>${BIC}</strong></div>
+                                                    <div style="font-size: 13px; margin-bottom: 6px;">Bénéficiaire : <strong>${escapeHtml(BENEFICIAIRE)}</strong></div>
+                                                    <div style="font-size: 13px; margin-bottom: 6px;">IBAN : <strong style="font-family: monospace; background-color: #EDE8DF; padding: 2px 6px; border-radius: 4px;">${escapeHtml(IBAN)}</strong></div>
+                                                    <div style="font-size: 13px; margin-bottom: 12px;">BIC : <strong>${escapeHtml(BIC)}</strong></div>
                                                     
                                                     <div style="background-color: #FAF6EB; border: 1px solid #E8D8A6; padding: 10px 12px; border-radius: 6px;">
                                                         <div style="font-size: 10px; text-transform: uppercase; font-weight: bold; color: #8A6D1F; margin-bottom: 2px;">Communication obligatoire :</div>
-                                                        <div style="font-family: monospace; font-weight: bold; font-size: 14px; color: #1A1A1A;">${COMMUNICATION_SOLDE}</div>
+                                                        <div style="font-family: monospace; font-weight: bold; font-size: 14px; color: #1A1A1A;">${escapeHtml(COMMUNICATION_SOLDE)}</div>
                                                     </div>
                                                 </div>
 
                                                 <p style="font-size: 12px; color: #666666; text-align: center; margin: 16px 0 0 0;">
                                                     Ce solde est à régler au plus tard 7 jours avant votre date de retrait.
                                                 </p>
+
+                                                ${includeTraiteurValidationBox && balanceConfirmUrl ? `
+                                                <div style="margin-top: 24px; background-color: #F2F8F3; border: 2px solid #246131; border-radius: 10px; padding: 20px; text-align: center;">
+                                                    <div style="font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #246131; margin-bottom: 8px;">
+                                                        VALIDATION DU SOLDE FINAL ACTUALISÉ (TRAITEUR)
+                                                    </div>
+                                                    <p style="margin: 0 0 14px 0; font-size: 13px; color: #1A1A1A; line-height: 1.5;">
+                                                        Dès réception du virement de <strong>${Number(newBalanceTotal).toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</strong>, cliquez ci-dessous pour solder la commande :
+                                                    </p>
+                                                    <a href="${escapeHtml(balanceConfirmUrl)}" style="display: inline-block; background-color: #246131; color: #FFFFFF; font-size: 13px; font-weight: 700; padding: 12px 22px; border-radius: 9999px; text-decoration: none;">
+                                                        ✓ Valider la réception du solde (${Number(newBalanceTotal).toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €)
+                                                    </a>
+                                                </div>` : ''}
                                             </td>
                                         </tr>
 
@@ -415,52 +496,19 @@ export async function POST(req: Request) {
                 // Envoi au client
                 await resend.emails.send({
                     from: fromAddress,
-                    to: email,
+                    to: existingOrder.email,
                     replyTo: traiteurEmail,
                     subject: `[${existingOrder.id}] AVENANT & SOLDE FINAL - ${fullNameUpper}`,
-                    html: avenantEmailHtml
+                    html: buildAvenantEmailHtml(false)
                 });
 
                 // Copie au traiteur (avec bouton de validation du solde actualisé si disponible)
-                const balanceToken = updatedOrder?.balance_validation_token || existingOrder.balance_validation_token;
-                const baseUrl = (
-                    process.env.NEXT_PUBLIC_SITE_URL ||
-                    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-                        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-                        : 'https://www.traiteur-compere.be')
-                ).replace(/\/$/, '');
-                const balanceConfirmUrl = balanceToken
-                    ? `${baseUrl}/api/orders/confirm-payment?token=${encodeURIComponent(balanceToken)}&step=balance`
-                    : '';
-
-                const traiteurAvenantHtml = balanceConfirmUrl
-                    ? avenantEmailHtml.replace(
-                        '</td>\n                                        </tr>\n\n                                        <tr>\n                                            <td style="padding: 20px 32px;',
-                        `<div style="margin-top: 24px; background-color: #F2F8F3; border: 2px solid #246131; border-radius: 10px; padding: 20px; text-align: center;">
-                            <div style="font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #246131; margin-bottom: 8px;">
-                                VALIDATION DU SOLDE FINAL ACTUALISÉ (TRAITEUR)
-                            </div>
-                            <p style="margin: 0 0 14px 0; font-size: 13px; color: #1A1A1A; line-height: 1.5;">
-                                Dès réception du virement de <strong>${Number(newBalanceTotal).toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</strong>, cliquez ci-dessous pour solder la commande :
-                            </p>
-                            <a href="${balanceConfirmUrl}" style="display: inline-block; background-color: #246131; color: #FFFFFF; font-size: 13px; font-weight: 700; padding: 12px 22px; border-radius: 9999px; text-decoration: none;">
-                                ✓ Valider la réception du solde (${Number(newBalanceTotal).toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €)
-                            </a>
-                        </div>
-                                            </td>
-                                        </tr>
-
-                                        <tr>
-                                            <td style="padding: 20px 32px;`
-                    )
-                    : avenantEmailHtml;
-
                 await resend.emails.send({
                     from: fromAddress,
                     to: traiteurEmail,
-                    replyTo: email,
+                    replyTo: existingOrder.email,
                     subject: `[${existingOrder.id}] AJOUTS CLIENT REÇUS - ${fullNameUpper} - Solde: ${Number(newBalanceTotal).toFixed(2)} €`,
-                    html: traiteurAvenantHtml
+                    html: buildAvenantEmailHtml(true)
                 });
             } catch (emailErr) {
                 console.error("Erreur envoi Resend avenant (non-bloquante):", emailErr);
@@ -469,7 +517,7 @@ export async function POST(req: Request) {
 
         return NextResponse.json({
             success: true,
-            order: updatedOrder,
+            order: toPublicOrderDTO(updatedOrder),
             additionalAmount,
             newBalanceTotal,
             message: 'Avenant enregistré et email de confirmation envoyé avec succès.'

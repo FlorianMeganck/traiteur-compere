@@ -805,17 +805,25 @@ export async function updateFestiveOrderAdditions(
     if (sql) {
         try {
             await ensureFestiveOrdersTable();
-            await sql`
+            const updatedRows = await sql`
                 UPDATE festive_orders SET
                     additional_items = ${JSON.stringify(combinedAdditionalItems)},
                     resume_commande = ${updatedResume},
                     balance_remaining = ${newBalanceRemaining},
                     status = 'solde_en_attente',
                     updated_at = (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Brussels')
-                WHERE UPPER(id) = ${existing.id.toUpperCase()};
+                WHERE UPPER(id) = ${existing.id.toUpperCase()}
+                RETURNING *;
             `;
+            if (!updatedRows || updatedRows.length === 0) {
+                throw new Error(`Aucune ligne mise à jour en base pour la commande ${existing.id}`);
+            }
+            const updatedOrder = mapRowToOrder(updatedRows[0] as Record<string, unknown>);
+            saveFallbackOrder(updatedOrder);
+            return updatedOrder;
         } catch (err) {
             console.error("Erreur updateFestiveOrderAdditions SQL:", err);
+            throw err;
         }
     }
 

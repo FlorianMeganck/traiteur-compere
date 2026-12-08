@@ -742,17 +742,17 @@ export type FestiveValidationMode = 'acompte_30' | 'totalite_100';
 /**
  * Promotion Early Bird -5% : Valable pour toute commande validée avant le 1er décembre 2026 (strictement < 01/12/2026 00:00:00).
  */
-export const EARLY_BIRD_DEADLINE = new Date(2026, 11, 1, 0, 0, 0, 0); // 1er décembre 2026 00:00:00
+export const EARLY_BIRD_DEADLINE = new Date('2026-12-01T00:00:00.000+01:00'); // 1er décembre 2026 00:00:00 (Europe/Brussels)
 
 export function isEarlyBirdFestivePromoActive(date: Date = new Date()): boolean {
     return date.getTime() < EARLY_BIRD_DEADLINE.getTime();
 }
 
 /**
- * Option Acompte 30% : Disponible jusqu'au 10 décembre 2026 inclus (23h59:59).
+ * Option Acompte 30% : Disponible jusqu'au 10 décembre 2026 inclus (23h59:59, fuseau Europe/Brussels).
  * À partir du 11 décembre 2026, seul le règlement à 100% est proposé.
  */
-export const DEPOSIT_DEADLINE = new Date(2026, 11, 10, 23, 59, 59, 999);
+export const DEPOSIT_DEADLINE = new Date('2026-12-10T23:59:59.999+01:00');
 
 export function isDepositAllowed(date: Date = new Date()): boolean {
     return date.getTime() <= DEPOSIT_DEADLINE.getTime();
@@ -844,23 +844,59 @@ export function getFestivePickupOptions(dateValue: string): FestivePickupSlot[] 
 }
 
 /**
+ * Recherche un jour officiel du calendrier des Fêtes à partir de sa valeur ISO ("2026-12-24"),
+ * de son libellé complet ("Jeudi 24 Décembre 2026") ou de son libellé court ("24 Décembre").
+ */
+export function findFestiveCalendarDay(input: unknown): FestiveCalendarDay | undefined {
+    if (typeof input !== 'string') return undefined;
+    const normalized = input.trim().toLowerCase();
+    if (!normalized) return undefined;
+    return FESTIVE_CALENDAR_DAYS.find(
+        (d) =>
+            d.dateValue.toLowerCase() === normalized ||
+            d.dayFormatted.toLowerCase() === normalized ||
+            d.shortLabel.toLowerCase() === normalized
+    );
+}
+
+/**
  * Règle J-4 dynamique : Commandes acceptées au plus tard 4 jours avant la date de retrait.
  * La date de retrait la plus hâtive est la veille du repas.
+ * La date du jour est évaluée explicitement dans le fuseau 'Europe/Brussels'.
  */
 export function isFestiveDateJ4Locked(dateValue: string, currentDate: Date = new Date()): boolean {
     if (!dateValue) return false;
-    const [y, m, d] = dateValue.split('-').map(Number);
-    const targetMeal = new Date(y, m - 1, d, 12, 0, 0);
+    const matchedDay = findFestiveCalendarDay(dateValue);
+    const isoDate = matchedDay ? matchedDay.dateValue : dateValue.trim();
 
-    // Date de retrait la plus proche = la veille du repas
-    const earliestPickup = new Date(targetMeal);
-    earliestPickup.setDate(earliestPickup.getDate() - 1);
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return true;
+    const [y, m, d] = parts.map(Number);
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return true;
 
-    const todayMidnight = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
-    const earliestMidnight = new Date(earliestPickup.getFullYear(), earliestPickup.getMonth(), earliestPickup.getDate());
+    const checkMeal = new Date(Date.UTC(y, m - 1, d));
+    if (
+        checkMeal.getUTCFullYear() !== y ||
+        checkMeal.getUTCMonth() !== m - 1 ||
+        checkMeal.getUTCDate() !== d
+    ) {
+        return true;
+    }
 
-    const diffMs = earliestMidnight.getTime() - todayMidnight.getTime();
-    const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+    // Date de retrait la plus proche = la veille du repas (calcul calendaire pur sans dérive UTC)
+    const earliestPickupUtc = Date.UTC(y, m - 1, d - 1);
+
+    // Date courante évaluée dans le fuseau 'Europe/Brussels' (format YYYY-MM-DD via 'sv-SE')
+    const brusselsDateStr = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Europe/Brussels',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(currentDate);
+    const [curY, curM, curD] = brusselsDateStr.split('-').map(Number);
+    const todayBrusselsUtc = Date.UTC(curY, curM - 1, curD);
+
+    const diffDays = Math.round((earliestPickupUtc - todayBrusselsUtc) / (1000 * 60 * 60 * 24));
 
     // Verrouillé si moins de 4 jours (diffDays < 4)
     return diffDays < 4;

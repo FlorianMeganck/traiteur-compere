@@ -1,4 +1,5 @@
 import type { FestiveOrderRecord, FestiveOrderItem } from './db';
+import { escapeHtml } from './escape-html';
 import {
     IBAN,
     BIC,
@@ -14,11 +15,29 @@ import {
 export const IBAN_CLEAN = IBAN.replace(/\s+/g, '');
 
 /**
+ * Nettoie une communication bancaire pour le standard SEPA EPC (EPC069-12) :
+ * - Caractères alphanumériques ASCII, espaces et tirets uniquement
+ * - Aucun retour à la ligne (\r ou \n)
+ * - Longueur maximale stricte : 140 caractères
+ */
+export function sanitizeEpcCommunication(communication: string): string {
+    return String(communication || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[\r\n\t]+/g, ' ')
+        .replace(/[^A-Za-z0-9 -]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 140);
+}
+
+/**
  * Génère la chaîne SEPA EPC standardisée (EPC069-12) pour QR Code bancaire
  */
 export function buildEpcQrString(amount: number, communication: string): string {
-    const montantStr = amount > 0 ? `EUR${amount.toFixed(2)}` : '';
-    return `BCD\n002\n1\nSCT\n${BIC}\n${BENEFICIAIRE}\n${IBAN_CLEAN}\n${montantStr}\n\n\n${communication}\n\n`;
+    const montantStr = Number.isFinite(amount) && amount > 0 ? `EUR${amount.toFixed(2)}` : '';
+    const safeCommunication = sanitizeEpcCommunication(communication);
+    return `BCD\n002\n1\nSCT\n${BIC}\n${BENEFICIAIRE}\n${IBAN_CLEAN}\n${montantStr}\n\n\n${safeCommunication}\n\n`;
 }
 
 /**
@@ -41,8 +60,12 @@ export function generatePaymentConfirmedEmail(
     baseUrl: string = 'https://www.traiteur-compere.be'
 ): { subject: string; html: string } {
     const isDepositMode = order.payment_mode === 'acompte_30';
-    const prenomClean = cleanCapitalize(order.prenom);
-    const fullNameUpper = `${(order.nom || '').trim().toUpperCase()} ${(order.prenom || '').trim().toUpperCase()}`.trim();
+    const prenomClean = escapeHtml(cleanCapitalize(order.prenom));
+    const safeOrderId = escapeHtml(order.id);
+    const safeSubjectOrderId = String(order.id || '').replace(/[\r\n]+/g, ' ').trim();
+    const fullNameUpper = `${(order.nom || '').trim().toUpperCase()} ${(order.prenom || '').trim().toUpperCase()}`
+        .replace(/[\r\n]+/g, ' ')
+        .trim();
     const amountPaidFormatted = formatPrice(order.amount_paid_initial);
     const balanceFormatted = formatPrice(order.balance_remaining);
     const totalFormatted = formatPrice(order.total_initial);
@@ -51,18 +74,18 @@ export function generatePaymentConfirmedEmail(
     const cleanBaseUrl = baseUrl.replace(/\/$/, '');
     const orderManagementUrl = `${cleanBaseUrl}/gestion-commande?order=${encodeURIComponent(order.id)}&email=${encodeURIComponent(order.email)}`;
 
-    const communicationSolde = `${order.id} - SOLDE FINAL - ${fullNameUpper}`;
+    const communicationSolde = `${safeSubjectOrderId} - SOLDE FINAL - ${fullNameUpper}`;
     const soldeQrUrl = isDepositMode && order.balance_remaining > 0
         ? buildEpcQrImageUrl(order.balance_remaining, communicationSolde)
         : '';
 
     const subject = isDepositMode
-        ? `Acompte reçu — Votre réservation Fêtes est confirmée (N° ${order.id}) - Maison Compère`
-        : `Paiement reçu — Confirmation définitive de votre commande Fêtes (N° ${order.id}) - Maison Compère`;
+        ? `Acompte reçu — Votre réservation Fêtes est confirmée (N° ${safeSubjectOrderId}) - Maison Compère`
+        : `Paiement reçu — Confirmation définitive de votre commande Fêtes (N° ${safeSubjectOrderId}) - Maison Compère`;
 
     const badgeText = isDepositMode
-        ? `ACOMPTE REÇU • RÉSERVATION CONFIRMÉE • N° ${order.id}`
-        : `COMMANDE RÉGLÉE & CONFIRMÉE • N° ${order.id}`;
+        ? `ACOMPTE REÇU • RÉSERVATION CONFIRMÉE • N° ${safeSubjectOrderId}`
+        : `COMMANDE RÉGLÉE & CONFIRMÉE • N° ${safeSubjectOrderId}`;
 
     const html = `
 <!DOCTYPE html>
@@ -70,7 +93,7 @@ export function generatePaymentConfirmedEmail(
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${subject}</title>
+    <title>${escapeHtml(subject)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #F7F5F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1A1A1A; -webkit-font-smoothing: antialiased;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F7F5F0; padding: 30px 12px;">
@@ -89,7 +112,7 @@ export function generatePaymentConfirmedEmail(
                             <div style="width: 48px; height: 1px; background-color: #D4AF37; margin: 16px auto;"></div>
 
                             <div style="display: inline-block; background-color: #F2F8F3; border: 1px solid #B7D9BE; border-radius: 9999px; padding: 6px 18px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #246131;">
-                                ✓ ${badgeText}
+                                ✓ ${escapeHtml(badgeText)}
                             </div>
                         </td>
                     </tr>
@@ -113,8 +136,8 @@ export function generatePaymentConfirmedEmail(
                                 </div>
                                 <p style="margin: 0; font-size: 13px; color: #3D5242; line-height: 1.55;">
                                     ${isDepositMode
-                                        ? `Votre réservation pour les Menus de Fêtes 2026 (N° <strong>${order.id}</strong>) est officiellement confirmée dans notre planning d'atelier.`
-                                        : `Votre commande pour les Menus de Fêtes 2026 (N° <strong>${order.id}</strong>) est définitivement confirmée et entièrement réglée. Vous n'avez plus aucune démarche à effectuer : tout sera prêt pour votre retrait !`}
+                                        ? `Votre réservation pour les Menus de Fêtes 2026 (N° <strong>${safeOrderId}</strong>) est officiellement confirmée dans notre planning d'atelier.`
+                                        : `Votre commande pour les Menus de Fêtes 2026 (N° <strong>${safeOrderId}</strong>) est définitivement confirmée et entièrement réglée. Vous n'avez plus aucune démarche à effectuer : tout sera prêt pour votre retrait !`}
                                 </p>
                             </div>
 
@@ -127,7 +150,7 @@ export function generatePaymentConfirmedEmail(
                                 <p style="margin: 0 0 16px 0; font-size: 13px; color: #333333; line-height: 1.55;">
                                     Vous pouvez <strong>ajuster le nombre de convives ou ajouter des mets supplémentaires jusqu'à 7 jours avant votre date de retrait</strong> depuis votre espace personnel.
                                 </p>
-                                <a href="${orderManagementUrl}"
+                                <a href="${escapeHtml(orderManagementUrl)}"
                                    style="display: inline-block; background-color: #D4AF37; color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 13px 26px; border-radius: 9999px; text-decoration: none; box-shadow: 0 2px 6px rgba(212,175,55,0.3);">
                                     Gérer ma commande &amp; Modifier mes convives →
                                 </a>
@@ -147,7 +170,7 @@ export function generatePaymentConfirmedEmail(
                                     <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #1A1A1A; margin-bottom: 10px;">
                                         Scanner avec votre application bancaire
                                     </div>
-                                    <img src="${soldeQrUrl}" width="180" height="180" alt="QR Code SEPA EPC - Solde ${balanceFormatted} €" style="display: block; margin: 0 auto; border-radius: 6px;" />
+                                    <img src="${escapeHtml(soldeQrUrl)}" width="180" height="180" alt="QR Code SEPA EPC - Solde ${balanceFormatted} €" style="display: block; margin: 0 auto; border-radius: 6px;" />
                                     <div style="font-size: 12px; color: #777777; margin-top: 8px;">
                                         Montant pré-rempli : <strong style="color: #B89327;">${balanceFormatted} €</strong>
                                     </div>
@@ -157,17 +180,17 @@ export function generatePaymentConfirmedEmail(
                                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 13px; line-height: 1.6;">
                                     <tr>
                                         <td style="padding: 3px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;">Bénéficiaire :</td>
-                                        <td style="padding: 3px 0; color: #1A1A1A; font-weight: 600;">${BENEFICIAIRE}</td>
+                                        <td style="padding: 3px 0; color: #1A1A1A; font-weight: 600;">${escapeHtml(BENEFICIAIRE)}</td>
                                     </tr>
                                     <tr>
                                         <td style="padding: 5px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;">IBAN :</td>
                                         <td style="padding: 5px 0;">
-                                            <code style="font-family: monospace; font-size: 14px; font-weight: 700; color: #1A1A1A; background-color: #EDE8DF; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.5px;">${IBAN}</code>
+                                            <code style="font-family: monospace; font-size: 14px; font-weight: 700; color: #1A1A1A; background-color: #EDE8DF; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.5px;">${escapeHtml(IBAN)}</code>
                                         </td>
                                     </tr>
                                     <tr>
                                         <td style="padding: 3px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;">BIC :</td>
-                                        <td style="padding: 3px 0; color: #1A1A1A; font-weight: 600;">${BIC}</td>
+                                        <td style="padding: 3px 0; color: #1A1A1A; font-weight: 600;">${escapeHtml(BIC)}</td>
                                     </tr>
                                 </table>
 
@@ -176,7 +199,7 @@ export function generatePaymentConfirmedEmail(
                                         Communication obligatoire pour le solde :
                                     </div>
                                     <div style="font-family: monospace; font-size: 14px; font-weight: 700; color: #1A1A1A; letter-spacing: 0.5px;">
-                                        ${communicationSolde}
+                                        ${escapeHtml(communicationSolde)}
                                     </div>
                                 </div>
 
@@ -195,19 +218,19 @@ export function generatePaymentConfirmedEmail(
                                     ${order.repas_date ? `
                                     <tr>
                                         <td style="padding: 4px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Date du repas :</td>
-                                        <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600; vertical-align: top;">${order.repas_date}</td>
+                                        <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600; vertical-align: top;">${escapeHtml(order.repas_date)}</td>
                                     </tr>` : ''}
                                     ${order.retrait_slot ? `
                                     <tr>
                                         <td style="padding: 6px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Créneau de retrait :</td>
-                                        <td style="padding: 6px 0; color: #1A1A1A; font-weight: 600; vertical-align: top; line-height: 1.45;">${String(order.retrait_slot).split(' | ').join('<br/>')}</td>
+                                        <td style="padding: 6px 0; color: #1A1A1A; font-weight: 600; vertical-align: top; line-height: 1.45;">${String(order.retrait_slot).split(' | ').map(part => escapeHtml(part)).join('<br/>')}</td>
                                     </tr>` : ''}
                                     <tr>
                                         <td style="padding: 6px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Lieu de retrait :</td>
                                         <td style="padding: 6px 0; color: #1A1A1A; vertical-align: top;">
-                                            ${LIEU_RETRAIT}
+                                            ${escapeHtml(LIEU_RETRAIT)}
                                             <div style="margin-top: 4px;">
-                                                <a href="${GOOGLE_MAPS_URL}" style="color: #B89327; font-size: 12px; text-decoration: none; font-weight: 600;">Itinéraire Google Maps →</a>
+                                                <a href="${escapeHtml(GOOGLE_MAPS_URL)}" style="color: #B89327; font-size: 12px; text-decoration: none; font-weight: 600;">Itinéraire Google Maps →</a>
                                             </div>
                                         </td>
                                     </tr>
@@ -285,7 +308,7 @@ function renderWorkshopOrderPreparationTable(order: FestiveOrderRecord): string 
     const rowsHtml = allRowsData
         .map(({ item, isAddition }) => {
             const qty = Number(item.quantitePlat ?? item.quantite ?? item.qty ?? item.quantity ?? 1);
-            const title = String(item.nomPlat || item.title || item.nom || item.name || 'Menu de Fêtes').trim();
+            const title = escapeHtml(String(item.nomPlat || item.title || item.nom || item.name || 'Menu de Fêtes').trim());
             const unitPrice = Number(item.prixUnitairePlat || 0);
             const lineTotal = Number(item.prixTotalLigne ?? item.totalPrice ?? (unitPrice * qty));
             if (isAddition) {
@@ -305,7 +328,7 @@ function renderWorkshopOrderPreparationTable(order: FestiveOrderRecord): string 
 
             const coursesHtml = dishes.length > 0 ? `
                 <ul style="margin: 6px 0 0 0; padding: 0 0 0 14px; list-style-type: none; font-size: 12px; color: #555555; line-height: 1.55;">
-                    ${dishes.map((d) => `<li style="margin-bottom: 2px;"><span style="color: #D4AF37; margin-right: 6px;">•</span>${d}</li>`).join('')}
+                    ${dishes.map((d) => `<li style="margin-bottom: 2px;"><span style="color: #D4AF37; margin-right: 6px;">•</span>${escapeHtml(d)}</li>`).join('')}
                 </ul>
             ` : '';
 
@@ -392,16 +415,23 @@ export function generateTraiteurBalanceValidationEmail(
     order: FestiveOrderRecord,
     balanceConfirmUrl: string
 ): { subject: string; html: string } {
-    const fullNameUpper = `${(order.nom || '').trim().toUpperCase()} ${(order.prenom || '').trim().toUpperCase()}`.trim();
+    const safeSubjectOrderId = String(order.id || '').replace(/[\r\n]+/g, ' ').trim();
+    const safeOrderId = escapeHtml(order.id);
+    const fullNameUpper = `${(order.nom || '').trim().toUpperCase()} ${(order.prenom || '').trim().toUpperCase()}`
+        .replace(/[\r\n]+/g, ' ')
+        .trim();
+    const clientDisplayHtml = escapeHtml(`${cleanCapitalize(order.prenom)} ${(order.nom || '').toUpperCase()}`.trim());
+    const safeEmailHtml = escapeHtml(order.email);
+    const safeTelHtml = escapeHtml(order.telephone || '');
     const balanceFormatted = formatPrice(order.balance_remaining);
     const depositFormatted = formatPrice(order.amount_paid_initial);
-    const communicationSolde = `${order.id} - SOLDE FINAL - ${fullNameUpper}`;
+    const communicationSolde = `${safeSubjectOrderId} - SOLDE FINAL - ${fullNameUpper}`;
     const retraitSlotFormatted = order.retrait_slot
-        ? String(order.retrait_slot).split(' | ').join('<br/>')
+        ? String(order.retrait_slot).split(' | ').map(part => escapeHtml(part)).join('<br/>')
         : 'À confirmer';
     const orderPreparationTableHtml = renderWorkshopOrderPreparationTable(order);
 
-    const subject = `[${order.id}] SUIVI SOLDE 70 % (${balanceFormatted} €) — ${fullNameUpper}`;
+    const subject = `[${safeSubjectOrderId}] SUIVI SOLDE 70 % (${balanceFormatted} €) — ${fullNameUpper}`;
 
     const html = `
 <!DOCTYPE html>
@@ -409,7 +439,7 @@ export function generateTraiteurBalanceValidationEmail(
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${subject}</title>
+    <title>${escapeHtml(subject)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #F7F5F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1A1A1A;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F7F5F0; padding: 30px 12px;">
@@ -422,14 +452,14 @@ export function generateTraiteurBalanceValidationEmail(
                                 SUIVI ATELIER • ACOMPTE 30 % VALIDÉ
                             </div>
                             <h1 style="margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 20px; font-weight: 700; color: #1A1A1A;">
-                                Lien de validation du solde 70 % — ${order.id}
+                                Lien de validation du solde 70 % — ${safeOrderId}
                             </h1>
                         </td>
                     </tr>
                     <tr>
                         <td style="padding: 28px 32px;">
                             <p style="margin: 0 0 16px 0; font-size: 14px; color: #333333; line-height: 1.6;">
-                                L'acompte de <strong>${depositFormatted} €</strong> pour <strong>${cleanCapitalize(order.prenom)} ${order.nom.toUpperCase()}</strong> a bien été validé (statut : <code>deposit_paid</code>).
+                                L'acompte de <strong>${depositFormatted} €</strong> pour <strong>${clientDisplayHtml}</strong> a bien été validé (statut : <code>deposit_paid</code>).
                             </p>
 
                             <!-- COORDONNÉES CLIENT, RETRAIT & SOLDE -->
@@ -437,11 +467,11 @@ export function generateTraiteurBalanceValidationEmail(
                                 <div style="font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #B89327; margin-bottom: 10px;">
                                     COORDONNÉES CLIENT &amp; MODALITÉS DE RETRAIT
                                 </div>
-                                <div><strong>Client :</strong> ${cleanCapitalize(order.prenom)} ${order.nom.toUpperCase()} (<a href="mailto:${order.email}" style="color: #1A1A1A; text-decoration: none;">${order.email}</a>${order.telephone ? ` • <a href="tel:${order.telephone}" style="color: #1A1A1A; text-decoration: none;">${order.telephone}</a>` : ''})</div>
-                                <div><strong>Date du repas :</strong> <strong style="color: #B89327;">${order.repas_date || '-'}</strong></div>
+                                <div><strong>Client :</strong> ${clientDisplayHtml} (<a href="mailto:${safeEmailHtml}" style="color: #1A1A1A; text-decoration: none;">${safeEmailHtml}</a>${order.telephone ? ` • <a href="tel:${safeTelHtml}" style="color: #1A1A1A; text-decoration: none;">${safeTelHtml}</a>` : ''})</div>
+                                <div><strong>Date du repas :</strong> <strong style="color: #B89327;">${escapeHtml(order.repas_date || '-')}</strong></div>
                                 <div><strong>Créneau de retrait :</strong> <strong>${retraitSlotFormatted}</strong></div>
                                 <div><strong>Solde attendu (70 %) :</strong> <strong style="color: #B89327;">${balanceFormatted} €</strong> <span style="color: #777777; font-size: 12px;">(hors éventuels ajouts ultérieurs)</span></div>
-                                <div><strong>Communication attendue :</strong> <code>${communicationSolde}</code></div>
+                                <div><strong>Communication attendue :</strong> <code>${escapeHtml(communicationSolde)}</code></div>
                             </div>
 
                             <!-- DÉTAIL DE LA COMMANDE À PRÉPARER -->
@@ -455,7 +485,7 @@ export function generateTraiteurBalanceValidationEmail(
                                 <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B89327; margin-bottom: 4px;">
                                     REMARQUES DU CLIENT / ALLERGIES
                                 </div>
-                                <div style="font-size: 13px; color: #1A1A1A; line-height: 1.5; white-space: pre-line;">${order.notes}</div>
+                                <div style="font-size: 13px; color: #1A1A1A; line-height: 1.5; white-space: pre-line;">${escapeHtml(order.notes)}</div>
                             </div>` : ''}
 
                             <div style="background-color: #F2F8F3; border: 2px solid #246131; border-radius: 10px; padding: 22px 20px; text-align: center;">
@@ -465,12 +495,12 @@ export function generateTraiteurBalanceValidationEmail(
                                 <p style="margin: 0 0 16px 0; font-size: 13px; color: #1A1A1A; line-height: 1.5;">
                                     Une fois le virement du solde repéré sur votre compte bancaire, cliquez ci-dessous pour passer la commande en <strong>fully_paid</strong>, stopper les relances automatiques J-10 et prévenir le client :
                                 </p>
-                                <a href="${balanceConfirmUrl}"
+                                <a href="${escapeHtml(balanceConfirmUrl)}"
                                    style="display: inline-block; background-color: #246131; color: #FFFFFF; font-size: 14px; font-weight: 700; padding: 14px 26px; border-radius: 9999px; text-decoration: none;">
                                     ✓ Valider la réception du solde (${balanceFormatted} €)
                                 </a>
                                 <div style="margin-top: 12px; font-size: 11px; color: #666666; word-break: break-all;">
-                                    Lien direct : <a href="${balanceConfirmUrl}" style="color: #246131;">${balanceConfirmUrl}</a>
+                                    Lien direct : <a href="${escapeHtml(balanceConfirmUrl)}" style="color: #246131;">${escapeHtml(balanceConfirmUrl)}</a>
                                 </div>
                             </div>
                         </td>
@@ -498,9 +528,11 @@ export function generateBalancePaidEmail(
     order: FestiveOrderRecord,
     balancePaidAmount: number
 ): { subject: string; html: string } {
-    const prenomClean = cleanCapitalize(order.prenom);
+    const prenomClean = escapeHtml(cleanCapitalize(order.prenom));
+    const safeOrderId = escapeHtml(order.id);
+    const safeSubjectOrderId = String(order.id || '').replace(/[\r\n]+/g, ' ').trim();
     const paidFormatted = formatPrice(balancePaidAmount);
-    const subject = `Solde reçu — Votre commande Fêtes est intégralement réglée (N° ${order.id}) - Maison Compère`;
+    const subject = `Solde reçu — Votre commande Fêtes est intégralement réglée (N° ${safeSubjectOrderId}) - Maison Compère`;
 
     const html = `
 <!DOCTYPE html>
@@ -508,7 +540,7 @@ export function generateBalancePaidEmail(
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${subject}</title>
+    <title>${escapeHtml(subject)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #F7F5F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1A1A1A; -webkit-font-smoothing: antialiased;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F7F5F0; padding: 30px 12px;">
@@ -525,7 +557,7 @@ export function generateBalancePaidEmail(
                             </div>
                             <div style="width: 48px; height: 1px; background-color: #D4AF37; margin: 16px auto;"></div>
                             <div style="display: inline-block; background-color: #F2F8F3; border: 1px solid #B7D9BE; border-radius: 9999px; padding: 6px 18px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #246131;">
-                                ✓ COMMANDE SOLDÉE • N° ${order.id}
+                                ✓ COMMANDE SOLDÉE • N° ${safeOrderId}
                             </div>
                         </td>
                     </tr>
@@ -543,7 +575,7 @@ export function generateBalancePaidEmail(
                                     Nous confirmons la réception de votre solde de <span style="color: #246131;">${paidFormatted} €</span>.
                                 </div>
                                 <p style="margin: 0; font-size: 13px; color: #3D5242; line-height: 1.55;">
-                                    Votre commande N° <strong>${order.id}</strong> est désormais intégralement soldée. Vous n'avez plus aucun montant à régler : tout sera prêt pour votre retrait !
+                                    Votre commande N° <strong>${safeOrderId}</strong> est désormais intégralement soldée. Vous n'avez plus aucun montant à régler : tout sera prêt pour votre retrait !
                                 </p>
                             </div>
 
@@ -555,19 +587,19 @@ export function generateBalancePaidEmail(
                                     ${order.repas_date ? `
                                     <tr>
                                         <td style="padding: 4px 0; width: 38%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Date du repas :</td>
-                                        <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600;">${order.repas_date}</td>
+                                        <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600;">${escapeHtml(order.repas_date)}</td>
                                     </tr>` : ''}
                                     ${order.retrait_slot ? `
                                     <tr>
                                         <td style="padding: 5px 0; width: 38%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Créneau de retrait :</td>
-                                        <td style="padding: 5px 0; color: #1A1A1A; font-weight: 600;">${String(order.retrait_slot).split(' | ').join('<br/>')}</td>
+                                        <td style="padding: 5px 0; color: #1A1A1A; font-weight: 600;">${String(order.retrait_slot).split(' | ').map(part => escapeHtml(part)).join('<br/>')}</td>
                                     </tr>` : ''}
                                     <tr>
                                         <td style="padding: 5px 0; width: 38%; color: #777777; font-size: 11px; text-transform: uppercase; font-weight: 600;">Lieu de retrait :</td>
                                         <td style="padding: 5px 0; color: #1A1A1A;">
-                                            ${LIEU_RETRAIT}
+                                            ${escapeHtml(LIEU_RETRAIT)}
                                             <div style="margin-top: 4px;">
-                                                <a href="${GOOGLE_MAPS_URL}" style="color: #B89327; font-size: 12px; text-decoration: none; font-weight: 600;">Itinéraire Google Maps →</a>
+                                                <a href="${escapeHtml(GOOGLE_MAPS_URL)}" style="color: #B89327; font-size: 12px; text-decoration: none; font-weight: 600;">Itinéraire Google Maps →</a>
                                             </div>
                                         </td>
                                     </tr>

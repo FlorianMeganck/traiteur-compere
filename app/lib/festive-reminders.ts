@@ -1,4 +1,5 @@
 import type { FestiveOrderRecord, FestiveOrderItem } from './db';
+import { escapeHtml } from './escape-html';
 
 export const IBAN = "BE22 0689 4683 8447";
 export const BIC = "GKCCBEBB";
@@ -144,20 +145,20 @@ export function renderOrderItemsTable(items: FestiveOrderItem[], additionalItems
     }
 
     const rows = combined.map(it => {
-        const title = it.nomPlat || it.title || it.nom || 'Mets de fête';
+        const title = escapeHtml(it.nomPlat || it.title || it.nom || 'Mets de fête');
         const qty = Number(it.quantitePlat || it.quantite || it.qty || 1);
-        let summary = '';
+        let summaryHtml = '';
         if (it.coursesSummary && Array.isArray(it.coursesSummary) && it.coursesSummary.length > 0) {
-            summary = it.coursesSummary.join(' • ');
+            summaryHtml = it.coursesSummary.map(s => escapeHtml(s)).join(' • ');
         } else if (it.coursesDescription) {
-            summary = String(it.coursesDescription);
+            summaryHtml = escapeHtml(String(it.coursesDescription));
         }
 
         return `
             <tr>
                 <td style="padding: 10px 14px; border-bottom: 1px solid #EFECE6; font-size: 13px; color: #1A1A1A; vertical-align: top;">
                     <strong style="color: #1A1A1A;">${title}</strong>
-                    ${summary ? `<div style="font-size: 11px; color: #777777; margin-top: 3px; line-height: 1.4;">${summary}</div>` : ''}
+                    ${summaryHtml ? `<div style="font-size: 11px; color: #777777; margin-top: 3px; line-height: 1.4;">${summaryHtml}</div>` : ''}
                 </td>
                 <td style="padding: 10px 14px; border-bottom: 1px solid #EFECE6; text-align: center; font-weight: 700; font-size: 13px; color: #1A1A1A; vertical-align: top; width: 80px;">
                     × ${qty}
@@ -185,11 +186,13 @@ export function renderOrderItemsTable(items: FestiveOrderItem[], additionalItems
  * 1. Template Email Rappel Solde (acompte_30 avec solde restant)
  */
 export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl: string = 'https://www.traiteur-compere.be'): { subject: string; html: string } {
-    const subject = `Votre réveillon approche : il vous reste 3 jours pour solder votre commande Traiteur Compère (N° ${order.id})`;
+    const safeSubjectOrderId = String(order.id || '').replace(/[\r\n]+/g, ' ').trim();
+    const subject = `Votre réveillon approche : il vous reste 3 jours pour solder votre commande Traiteur Compère (N° ${safeSubjectOrderId})`;
     const balanceFormatted = formatPrice(order.balance_remaining);
-    const prenomClean = cleanCapitalize(order.prenom);
+    const prenomClean = escapeHtml(cleanCapitalize(order.prenom));
+    const safeOrderIdHtml = escapeHtml(order.id);
     const orderManagementUrl = `${baseUrl.replace(/\/$/, '')}/gestion-commande?order=${encodeURIComponent(order.id)}&email=${encodeURIComponent(order.email)}`;
-    const communicationSolde = `${order.id} - SOLDE FINAL`;
+    const communicationSolde = `${safeSubjectOrderId} - SOLDE FINAL`;
 
     const mealDate = parseRepasDate(order.repas_date);
     let j7DateFormatted = '';
@@ -205,7 +208,7 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${subject}</title>
+    <title>${escapeHtml(subject)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #F7F5F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1A1A1A; -webkit-font-smoothing: antialiased;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F7F5F0; padding: 32px 12px;">
@@ -226,7 +229,7 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
                             
                             <!-- BADGE ÉCHÉANCE J-10 -->
                             <div style="display: inline-block; background-color: #FAF6EB; border: 1px solid #D4AF37; border-radius: 9999px; padding: 6px 18px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #8A6D1F;">
-                                RAPPEL ÉCHÉANCE • J-10 • COMMANDE N° ${order.id}
+                                RAPPEL ÉCHÉANCE • J-10 • COMMANDE N° ${safeOrderIdHtml}
                             </div>
                         </td>
                     </tr>
@@ -250,14 +253,14 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
                                     ${balanceFormatted} €
                                 </div>
                                 <p style="margin: 0 0 20px 0; font-size: 13px; color: #555555; line-height: 1.55; max-width: 480px; margin-left: auto; margin-right: auto;">
-                                    Vous disposez de <strong>3 jours</strong> pour régler le solde restant des 70 % — soit <strong>au plus tard 7 jours avant la date du repas (J-7${j7DateFormatted ? `, le ${j7DateFormatted}` : ''})</strong>.
+                                    Vous disposez de <strong>3 jours</strong> pour régler le solde restant des 70 % — soit <strong>au plus tard 7 jours avant la date du repas (J-7${j7DateFormatted ? `, le ${escapeHtml(j7DateFormatted)}` : ''})</strong>.
                                     <br/><br/>
                                     <strong>C'est également jusqu'à J-7 que vous pouvez encore ajuster le nombre de convives ou ajouter des mets sur votre espace de gestion.</strong>
                                 </p>
 
                                 <!-- BOUTON DORÉ DIRECT -->
                                 <div>
-                                    <a href="${orderManagementUrl}" 
+                                    <a href="${escapeHtml(orderManagementUrl)}" 
                                        style="display: inline-block; background-color: #D4AF37; color: #1A1A1A; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 14px 28px; border-radius: 9999px; text-decoration: none; box-shadow: 0 4px 12px rgba(212,175,55,0.35);">
                                         Accéder à ma commande &amp; Régler mon solde (${balanceFormatted} €) →
                                     </a>
@@ -273,19 +276,19 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
                                     ${order.repas_date ? `
                                     <tr>
                                         <td style="padding: 5px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Date du repas :</td>
-                                        <td style="padding: 5px 0; color: #1A1A1A; font-weight: 600; vertical-align: top;">${order.repas_date}</td>
+                                        <td style="padding: 5px 0; color: #1A1A1A; font-weight: 600; vertical-align: top;">${escapeHtml(order.repas_date)}</td>
                                     </tr>` : ''}
                                     ${order.retrait_slot ? `
                                     <tr>
                                         <td style="padding: 6px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Créneau de retrait :</td>
-                                        <td style="padding: 6px 0; color: #1A1A1A; font-weight: 600; vertical-align: top; line-height: 1.45;">${order.retrait_slot}</td>
+                                        <td style="padding: 6px 0; color: #1A1A1A; font-weight: 600; vertical-align: top; line-height: 1.45;">${String(order.retrait_slot).split(' | ').map(part => escapeHtml(part)).join('<br/>')}</td>
                                     </tr>` : ''}
                                     <tr>
                                         <td style="padding: 6px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Lieu de retrait :</td>
                                         <td style="padding: 6px 0; color: #1A1A1A; vertical-align: top;">
-                                            ${LIEU_RETRAIT}
+                                            ${escapeHtml(LIEU_RETRAIT)}
                                             <div style="margin-top: 4px;">
-                                                <a href="${GOOGLE_MAPS_URL}" style="color: #B89327; font-size: 12px; text-decoration: none; font-weight: 600;">Itinéraire Google Maps →</a>
+                                                <a href="${escapeHtml(GOOGLE_MAPS_URL)}" style="color: #B89327; font-size: 12px; text-decoration: none; font-weight: 600;">Itinéraire Google Maps →</a>
                                             </div>
                                         </td>
                                     </tr>
@@ -300,17 +303,17 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
                                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size: 13px; line-height: 1.6;">
                                     <tr>
                                         <td style="padding: 4px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;">Bénéficiaire :</td>
-                                        <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600;">${BENEFICIAIRE}</td>
+                                        <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600;">${escapeHtml(BENEFICIAIRE)}</td>
                                     </tr>
                                     <tr>
                                         <td style="padding: 5px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;">IBAN :</td>
                                         <td style="padding: 5px 0;">
-                                            <code style="font-family: monospace; font-size: 14px; font-weight: 700; color: #1A1A1A; background-color: #EDE8DF; padding: 4px 10px; border-radius: 4px; letter-spacing: 0.5px;">${IBAN}</code>
+                                            <code style="font-family: monospace; font-size: 14px; font-weight: 700; color: #1A1A1A; background-color: #EDE8DF; padding: 4px 10px; border-radius: 4px; letter-spacing: 0.5px;">${escapeHtml(IBAN)}</code>
                                         </td>
                                     </tr>
                                     <tr>
                                         <td style="padding: 4px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600;">BIC :</td>
-                                        <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600;">${BIC}</td>
+                                        <td style="padding: 4px 0; color: #1A1A1A; font-weight: 600;">${escapeHtml(BIC)}</td>
                                     </tr>
                                 </table>
 
@@ -320,12 +323,12 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
                                         Communication obligatoire du virement :
                                     </div>
                                     <div style="font-family: monospace; font-size: 15px; font-weight: 700; color: #1A1A1A; letter-spacing: 0.5px;">
-                                        ${communicationSolde}
+                                        ${escapeHtml(communicationSolde)}
                                     </div>
                                 </div>
 
                                 <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #E8E2D5; font-size: 13px; color: #1A1A1A;">
-                                    <strong>Solde (70 %) à régler sous 3 jours (au plus tard à J-7${j7DateFormatted ? `, le ${j7DateFormatted}` : ''}) :</strong> <span style="font-size: 16px; font-weight: 700; color: #B89327;">${balanceFormatted} €</span>
+                                    <strong>Solde (70 %) à régler sous 3 jours (au plus tard à J-7${j7DateFormatted ? `, le ${escapeHtml(j7DateFormatted)}` : ''}) :</strong> <span style="font-size: 16px; font-weight: 700; color: #B89327;">${balanceFormatted} €</span>
                                 </div>
                             </div>
 
@@ -364,8 +367,10 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
  * 2. Template Email Rappel Logistique (total_100 ou commande déjà soldée)
  */
 export function generateReminderEmailSoldé(order: FestiveOrderRecord, baseUrl: string = 'https://www.traiteur-compere.be'): { subject: string; html: string } {
-    const subject = `J-10 : Votre repas de fête se prépare chez Traiteur Compère (N° ${order.id})`;
-    const prenomClean = cleanCapitalize(order.prenom);
+    const safeSubjectOrderId = String(order.id || '').replace(/[\r\n]+/g, ' ').trim();
+    const subject = `J-10 : Votre repas de fête se prépare chez Traiteur Compère (N° ${safeSubjectOrderId})`;
+    const prenomClean = escapeHtml(cleanCapitalize(order.prenom));
+    const safeOrderIdHtml = escapeHtml(order.id);
     const orderManagementUrl = `${baseUrl.replace(/\/$/, '')}/gestion-commande?order=${encodeURIComponent(order.id)}&email=${encodeURIComponent(order.email)}`;
     const itemsTableHtml = renderOrderItemsTable(order.items, order.additional_items);
 
@@ -375,7 +380,7 @@ export function generateReminderEmailSoldé(order: FestiveOrderRecord, baseUrl: 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${subject}</title>
+    <title>${escapeHtml(subject)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #F7F5F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1A1A1A; -webkit-font-smoothing: antialiased;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F7F5F0; padding: 32px 12px;">
@@ -396,7 +401,7 @@ export function generateReminderEmailSoldé(order: FestiveOrderRecord, baseUrl: 
                             
                             <!-- BADGE STATUT SOLDÉ -->
                             <div style="display: inline-block; background-color: #F4F8F4; border: 1px solid #CBE2CB; border-radius: 9999px; padding: 6px 18px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #2D6A2E;">
-                                COMMANDE SOLDÉE • J-10 • N° ${order.id}
+                                COMMANDE SOLDÉE • J-10 • N° ${safeOrderIdHtml}
                             </div>
                         </td>
                     </tr>
@@ -438,19 +443,19 @@ export function generateReminderEmailSoldé(order: FestiveOrderRecord, baseUrl: 
                                     ${order.repas_date ? `
                                     <tr>
                                         <td style="padding: 5px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Date du repas :</td>
-                                        <td style="padding: 5px 0; color: #1A1A1A; font-weight: 600; vertical-align: top;">${order.repas_date}</td>
+                                        <td style="padding: 5px 0; color: #1A1A1A; font-weight: 600; vertical-align: top;">${escapeHtml(order.repas_date)}</td>
                                     </tr>` : ''}
                                     ${order.retrait_slot ? `
                                     <tr>
                                         <td style="padding: 6px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Créneau de retrait :</td>
-                                        <td style="padding: 6px 0; color: #1A1A1A; font-weight: 600; vertical-align: top; line-height: 1.45;">${order.retrait_slot}</td>
+                                        <td style="padding: 6px 0; color: #1A1A1A; font-weight: 600; vertical-align: top; line-height: 1.45;">${String(order.retrait_slot).split(' | ').map(part => escapeHtml(part)).join('<br/>')}</td>
                                     </tr>` : ''}
                                     <tr>
                                         <td style="padding: 6px 0; width: 38%; color: #777777; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; vertical-align: top; font-weight: 600;">Lieu de retrait :</td>
                                         <td style="padding: 6px 0; color: #1A1A1A; vertical-align: top;">
-                                            ${LIEU_RETRAIT}
+                                            ${escapeHtml(LIEU_RETRAIT)}
                                             <div style="margin-top: 4px;">
-                                                <a href="${GOOGLE_MAPS_URL}" style="color: #B89327; font-size: 12px; text-decoration: none; font-weight: 600;">Itinéraire Google Maps →</a>
+                                                <a href="${escapeHtml(GOOGLE_MAPS_URL)}" style="color: #B89327; font-size: 12px; text-decoration: none; font-weight: 600;">Itinéraire Google Maps →</a>
                                             </div>
                                         </td>
                                     </tr>
@@ -464,7 +469,7 @@ export function generateReminderEmailSoldé(order: FestiveOrderRecord, baseUrl: 
 
                             <!-- BOUTON ACCÈS SUIVI COMMANDE -->
                             <div style="text-align: center; margin: 0 0 24px 0;">
-                                <a href="${orderManagementUrl}" 
+                                <a href="${escapeHtml(orderManagementUrl)}" 
                                    style="display: inline-block; background-color: #FAF6EB; border: 1px solid #D4AF37; color: #8A6D1F; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 12px 24px; border-radius: 9999px; text-decoration: none;">
                                     Consulter le récapitulatif complet de ma commande →
                                 </a>
