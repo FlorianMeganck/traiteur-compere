@@ -1891,6 +1891,16 @@ function ContactForm() {
                 }
 
                 if (response.ok && result.success) {
+                    if (typeof window !== 'undefined') {
+                        const win = window as Window & { dataLayer?: Record<string, unknown>[] };
+                        win.dataLayer = win.dataLayer || [];
+                        win.dataLayer.push({
+                            event: isMenusFetes ? 'commande_envoyee' : 'commande_plats_envoyee',
+                            value: Number(targetTotalPrice),
+                            order_id: String(result.orderNumber || result.orderId || result.reference || result.id || `CMD-${Date.now()}`),
+                            type_demande: isMenusFetes ? 'menu_fetes' : 'plats_prepares'
+                        });
+                    }
                     setStatus("success");
                     const joursUniques = Array.from(new Set(cartItems.map(item => item.badge || item.jour))).join(',');
                     const redirectJours = isMenusFetes ? (dateEvenementFormatted || '24 Décembre') : joursUniques;
@@ -1980,6 +1990,12 @@ function ContactForm() {
                             event: 'generate_lead',
                             event_category: 'formulaire',
                             event_label: 'contact_traiteur'
+                        });
+                        win.dataLayer.push({
+                            event: 'devis_envoye',
+                            value: 0,
+                            order_id: `DEV-${Date.now()}`,
+                            type_demande: 'devis'
                         });
                     }
                     // Affichage du V vert
