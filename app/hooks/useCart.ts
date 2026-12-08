@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { isPlatVisible } from '../data/plats-prepares';
 
 export type CartItem = {
@@ -22,16 +22,17 @@ export type CartItem = {
 export function useCart() {
     const [cartItems, setCartItems] = useState<CartItem[]>([]);
     const [isLoaded, setIsLoaded] = useState(false);
+    const cartItemsRef = useRef<CartItem[]>([]);
 
     // Fonction de vérification 48h (pour les plats préparés uniquement)
-    const isVisible = (dayName: string, weekId: string) => {
+    const isVisible = useCallback((dayName: string, weekId: string) => {
         // Les Menus de Fêtes sont toujours valides et ne dépendent pas des semaines classiques
         if (weekId.startsWith('menu') || weekId.startsWith('fetes') || weekId === 'menus-fetes') {
             return true;
         }
 
         return isPlatVisible(dayName, weekId);
-    };
+    }, []);
 
     const loadCart = useCallback(() => {
         if (typeof window !== 'undefined') {
@@ -52,14 +53,19 @@ export function useCart() {
                         // Emettre un événement custom pour notifier qu'un nettoyage a eu lieu
                         window.dispatchEvent(new CustomEvent('cart-cleaned'));
                     }
-                    setCartItems(validItems);
+                    cartItemsRef.current = validItems;
+                    setCartItems(prev => (prev.length === 0 && validItems.length === 0 ? prev : validItems));
                 } catch {
-                    setCartItems([]);
+                    cartItemsRef.current = [];
+                    setCartItems(prev => (prev.length === 0 ? prev : []));
                 }
+            } else {
+                cartItemsRef.current = [];
+                setCartItems(prev => (prev.length === 0 ? prev : []));
             }
         }
         setIsLoaded(true);
-    }, []);
+    }, [isVisible]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -86,15 +92,17 @@ export function useCart() {
         };
     }, [loadCart]);
 
-    const saveCart = (items: CartItem[]) => {
+    const saveCart = useCallback((items: CartItem[]) => {
+        if (typeof window === 'undefined') return;
         localStorage.setItem('traiteurCart', JSON.stringify(items));
+        cartItemsRef.current = items;
         setCartItems(items);
         window.dispatchEvent(new Event('cart-updated'));
-    };
+    }, []);
 
-    const addMultipleToCart = (newItems: CartItem[]) => {
+    const addMultipleToCart = useCallback((newItems: CartItem[]) => {
         if (!newItems || newItems.length === 0) return;
-        const currentCart = [...cartItems];
+        const currentCart = [...cartItemsRef.current];
 
         for (const item of newItems) {
             const existingIndex = currentCart.findIndex(i => i.id === item.id);
@@ -116,14 +124,22 @@ export function useCart() {
         }
 
         saveCart(currentCart);
-    };
+    }, [saveCart]);
 
-    const addToCart = (item: CartItem) => {
+    const addToCart = useCallback((item: CartItem) => {
         addMultipleToCart([item]);
-    };
+    }, [addMultipleToCart]);
 
-    const updateQuantity = (id: string, delta: number) => {
-        const targetItem = cartItems.find(i => i.id === id);
+    const removeFromCart = useCallback((id: string) => {
+        const current = cartItemsRef.current;
+        const newCart = current.filter(i => i.id !== id);
+        if (newCart.length === current.length) return;
+        saveCart(newCart);
+    }, [saveCart]);
+
+    const updateQuantity = useCallback((id: string, delta: number) => {
+        const current = cartItemsRef.current;
+        const targetItem = current.find(i => i.id === id);
         if (!targetItem) return;
 
         // Si la quantité passe à 0 ou moins, retirer directement l'article du panier
@@ -132,7 +148,7 @@ export function useCart() {
             return;
         }
 
-        const newCart = cartItems.map(item => {
+        const newCart = current.map(item => {
             if (item.id === id) {
                 const newQty = item.quantitePlat + delta;
                 const totalSoupes = Object.values(item.soupes || {}).reduce((a, b) => a + b, 0);
@@ -150,18 +166,25 @@ export function useCart() {
         if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('cart-bump'));
         }
-    };
+    }, [removeFromCart, saveCart]);
 
-    const removeFromCart = (id: string) => {
-        const newCart = cartItems.filter(i => i.id !== id);
-        saveCart(newCart);
-    };
+    const clearCart = useCallback(() => {
+        if (typeof window === 'undefined') return;
+        const saved = localStorage.getItem('traiteurCart');
+        const hasStoredItems = Boolean(saved && saved !== '[]');
 
-    const clearCart = () => {
+        if (!hasStoredItems && cartItemsRef.current.length === 0) {
+            if (saved === '[]') {
+                localStorage.removeItem('traiteurCart');
+            }
+            return;
+        }
+
         localStorage.removeItem('traiteurCart');
-        setCartItems([]);
+        cartItemsRef.current = [];
+        setCartItems(prev => (prev.length === 0 ? prev : []));
         window.dispatchEvent(new Event('cart-updated'));
-    };
+    }, []);
 
     const cartTotal = cartItems.reduce((acc, item) => acc + item.prixTotalLigne, 0);
     const totalItems = cartItems.reduce((acc, item) => acc + item.quantitePlat, 0);

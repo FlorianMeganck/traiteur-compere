@@ -133,9 +133,8 @@ function GestionCommandeContent() {
     };
 
     // Gestion de la modale formule
-    const openFormuleModal = (formule: FestiveFormule) => {
+    const selectFormuleInModal = (formule: FestiveFormule) => {
         setActiveFormule(formule);
-        setFormuleQuantity(1);
         const defaults: Record<string, string | string[]> = {};
         formule.steps.forEach(st => {
             if (st.selectionType === 'single') {
@@ -145,6 +144,11 @@ function GestionCommandeContent() {
             }
         });
         setFormuleSelections(defaults);
+    };
+
+    const openFormuleModal = (formule: FestiveFormule) => {
+        setFormuleQuantity(1);
+        selectFormuleInModal(formule);
         setIsFormuleModalOpen(true);
     };
 
@@ -174,7 +178,7 @@ function GestionCommandeContent() {
         const lineTotal = unitPriceNet * formuleQuantity;
 
         const newItem = {
-            id: `addition-formule-${Date.now()}`,
+            id: `addition-formule-${activeFormule.id}-${Date.now()}`,
             nomPlat: `${activeFormule.title} (${activeFormule.price}€)`,
             quantitePlat: formuleQuantity,
             prixUnitairePlat: unitPriceNet,
@@ -223,6 +227,10 @@ function GestionCommandeContent() {
     };
 
     // Calculs financiers dynamiques
+    const previousAdditionsTotalAmount = (order?.additional_items || []).reduce(
+        (sum, item) => sum + Number(item.prixTotalLigne || 0),
+        0
+    );
     const additionsTotalAmount = pendingAdditions.reduce((sum, item) => sum + Number(item.prixTotalLigne || 0), 0);
     const currentOrderBalance = order ? Number(order.balance_remaining || 0) : 0;
     const finalNewBalanceTotal = currentOrderBalance + additionsTotalAmount;
@@ -719,6 +727,15 @@ function GestionCommandeContent() {
                                                 </span>
                                             </div>
 
+                                            {order.additional_items && order.additional_items.length > 0 && (
+                                                <div className="flex justify-between items-center text-neutral-800">
+                                                    <span>Avenants précédents déjà enregistrés :</span>
+                                                    <span className="font-bold text-neutral-900">
+                                                        + {previousAdditionsTotalAmount.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €
+                                                    </span>
+                                                </div>
+                                            )}
+
                                             {pendingAdditions.length > 0 && (
                                                 <div className="flex justify-between items-center text-[#927116]">
                                                     <span>Nouveaux ajouts en cours :</span>
@@ -838,6 +855,53 @@ function GestionCommandeContent() {
                             >
                                 <X size={18} aria-hidden="true" />
                             </button>
+                        </div>
+
+                        {/* Sélecteur des 3 formules (49 €, 59 € et 69 €) */}
+                        <div className="py-3 border-b border-neutral-100 shrink-0 space-y-2">
+                            <span className="text-[11px] uppercase font-bold tracking-wider text-neutral-500 block">
+                                Choisir la formule :
+                            </span>
+                            <div
+                                role="radiogroup"
+                                aria-label="Choisir la formule"
+                                className="grid grid-cols-1 sm:grid-cols-3 gap-2"
+                            >
+                                {FORMULES_FETES.map((formule) => {
+                                    const isCurrent = activeFormule.id === formule.id;
+                                    const displayUnitPrice = isEarlyBirdOnAdditions
+                                        ? (formule.price * 0.95).toFixed(2)
+                                        : `${formule.price}`;
+
+                                    return (
+                                        <div
+                                            key={formule.id}
+                                            role="radio"
+                                            aria-checked={isCurrent}
+                                            tabIndex={0}
+                                            onClick={() => selectFormuleInModal(formule)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    selectFormuleInModal(formule);
+                                                }
+                                            }}
+                                            className={`cursor-pointer p-2.5 rounded-xl border transition-all text-left flex sm:flex-col justify-between gap-1 ${
+                                                isCurrent
+                                                    ? 'bg-white border-[#D4AF37] ring-2 ring-[#D4AF37]/30 shadow-2xs'
+                                                    : 'bg-[#FAF9F6] border-neutral-200 hover:border-[#D4AF37]/50'
+                                            }`}
+                                        >
+                                            <span className="font-serif font-bold text-xs text-neutral-900 leading-tight">
+                                                {formule.title}
+                                            </span>
+                                            <span className={`font-serif font-bold text-xs shrink-0 ${isCurrent ? 'text-[#927116]' : 'text-neutral-600'}`}>
+                                                {displayUnitPrice} €
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
 
                         {/* Quantité convives */}

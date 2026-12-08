@@ -582,6 +582,8 @@ function ContactForm() {
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [captchaToken, setCaptchaToken] = useState<string | null>(null);
     const [isStarted, setIsStarted] = useState(false);
+    const isSubmittingRef = useRef(false);
+    const recaptchaRef = useRef<ReCAPTCHA>(null);
 
     // Initial state setup without referencing TDZ variables
     const [formData, setFormData] = useState({
@@ -1535,6 +1537,8 @@ function ContactForm() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmittingRef.current) return;
+        isSubmittingRef.current = true;
         setSubmitError(null);
 
         // Normaliser silencieusement le téléphone au cas où l'Autofill navigateur a contourné onChange
@@ -1549,6 +1553,7 @@ function ContactForm() {
             newErrors.Captcha = "Veuillez valider la vérification anti-robot (reCAPTCHA) avant d'envoyer.";
         }
         if (Object.keys(newErrors).length > 0) {
+            isSubmittingRef.current = false;
             setErrors(newErrors);
             setSubmitError("Certains champs requis sont manquants ou invalides. Veuillez vérifier les éléments signalés.");
             const firstErrorKey = Object.keys(newErrors)[0];
@@ -1883,7 +1888,14 @@ function ContactForm() {
                     body: JSON.stringify(apiPayload)
                 });
 
-                let result: { success?: boolean; error?: string; orderNumber?: string; [key: string]: unknown } = {};
+                let result: {
+                    success?: boolean;
+                    error?: string;
+                    orderNumber?: string;
+                    totalPrice?: number;
+                    amountToPayNow?: number;
+                    [key: string]: unknown;
+                } = {};
                 try {
                     result = await response.json();
                 } catch {
@@ -1904,6 +1916,47 @@ function ContactForm() {
                     setStatus("success");
                     const joursUniques = Array.from(new Set(cartItems.map(item => item.badge || item.jour))).join(',');
                     const redirectJours = isMenusFetes ? (dateEvenementFormatted || '24 Décembre') : joursUniques;
+
+                    // Stocker l'objet récapitulatif complet dans sessionStorage avec les montants certifiés serveur et les articles
+                    const certifiedTotal =
+                        typeof result.totalPrice === 'number' && Number.isFinite(result.totalPrice)
+                            ? result.totalPrice
+                            : targetTotalPrice;
+                    const certifiedToPay =
+                        typeof result.amountToPayNow === 'number' && Number.isFinite(result.amountToPayNow)
+                            ? result.amountToPayNow
+                            : targetAmountToPay;
+                    const certifiedSolde = isMenusFetes
+                        ? Math.max(0, Math.round((certifiedTotal - certifiedToPay) * 100) / 100)
+                        : 0;
+                    const isCertifiedAcompte = isMenusFetes && validationMode === 'acompte_30' && certifiedSolde > 0;
+                    const paymentMode = isCertifiedAcompte ? 'acompte' : 'total';
+                    const orderSummary = {
+                        orderId: result.orderNumber || "NOEL-XXXXX",
+                        prenom: formData.Prenom || "",
+                        nom: formData.Nom || "",
+                        email: formData.Mail || "",
+                        total: certifiedTotal,
+                        toPay: certifiedToPay,
+                        paymentMode,
+                        mode: isCertifiedAcompte ? 'acompte_30' : 'totalite_100',
+                        solde: certifiedSolde,
+                        remise: isMenusFetes ? festivePricing.discountAmount : 0,
+                        repasDate: redirectJours,
+                        jours: redirectJours,
+                        retraitSlot: creneauRetraitFormatted || '',
+                        creneau: creneauRetraitFormatted || '',
+                        items: cartItems
+                    };
+
+                    if (typeof window !== 'undefined') {
+                        try {
+                            sessionStorage.setItem('lastOrderSummary', JSON.stringify(orderSummary));
+                        } catch (err) {
+                            console.error("Erreur enregistrement sessionStorage lastOrderSummary:", err);
+                        }
+                    }
+
                     clearCart();
 
                     // Fermeture propre du CartDrawer et reset des styles avant redirection
@@ -1917,33 +1970,6 @@ function ContactForm() {
                         document.documentElement.style.overflow = 'auto';
                         document.body.removeAttribute('data-scroll-locked');
                         document.documentElement.removeAttribute('data-scroll-locked');
-                    }
-
-                    // Stocker l'objet récapitulatif complet dans sessionStorage pour une URL propre et sécurisée
-                    const paymentMode = isMenusFetes ? (validationMode === 'acompte_30' ? 'acompte' : 'total') : 'total';
-                    const orderSummary = {
-                        orderId: result.orderNumber || "NOEL-XXXXX",
-                        prenom: formData.Prenom || "",
-                        nom: formData.Nom || "",
-                        email: formData.Mail || "",
-                        total: targetTotalPrice,
-                        toPay: targetAmountToPay,
-                        paymentMode,
-                        mode: isMenusFetes ? validationMode : 'totalite_100',
-                        solde: isMenusFetes ? festivePricing.remainingBalance : 0,
-                        remise: isMenusFetes ? festivePricing.discountAmount : 0,
-                        repasDate: redirectJours,
-                        jours: redirectJours,
-                        retraitSlot: creneauRetraitFormatted || '',
-                        creneau: creneauRetraitFormatted || ''
-                    };
-
-                    if (typeof window !== 'undefined') {
-                        try {
-                            sessionStorage.setItem('lastOrderSummary', JSON.stringify(orderSummary));
-                        } catch (err) {
-                            console.error("Erreur enregistrement sessionStorage lastOrderSummary:", err);
-                        }
                     }
 
                     setTimeout(() => {
@@ -1963,7 +1989,10 @@ function ContactForm() {
                     }, 1500);
                 } else {
                     console.error("Erreur API Commande:", result);
-                    const errorMsg = (typeof result?.error === "string" && result.error) || (typeof result?.message === "string" && result.message) || "Une erreur est survenue lors de l'enregistrement de votre commande. Veuillez réessayer ou appeler l'atelier au 0476 86 54 07.";
+                    const errorMsg = (typeof result?.error === "string" && result.error) || (typeof result?.message === "string" && result.message) || "Une erreur est survenue lors de l'enregistrement de votre commande. Veuillez réessayer ou appeler l'atelier au +32 468 38 50 82.";
+                    recaptchaRef.current?.reset();
+                    setCaptchaToken(null);
+                    isSubmittingRef.current = false;
                     setSubmitError(errorMsg);
                     setStatus("error");
                     requestAnimationFrame(() => {
@@ -2007,6 +2036,9 @@ function ContactForm() {
                     }, 3000);
                 } else {
                     console.error("Erreur Web3Forms:", result);
+                    recaptchaRef.current?.reset();
+                    setCaptchaToken(null);
+                    isSubmittingRef.current = false;
                     setSubmitError("Une erreur est survenue lors de l'envoi de votre demande. Veuillez réessayer.");
                     setStatus("error");
                     requestAnimationFrame(() => {
@@ -2016,6 +2048,9 @@ function ContactForm() {
             }
         } catch (error) {
             console.error("Erreur Fetch:", error);
+            recaptchaRef.current?.reset();
+            setCaptchaToken(null);
+            isSubmittingRef.current = false;
             setSubmitError("Une erreur de connexion est survenue. Veuillez vérifier votre réseau et réessayer.");
             setStatus("error");
             requestAnimationFrame(() => {
@@ -4877,7 +4912,10 @@ function ContactForm() {
                             <div id="recaptcha-container" className="flex flex-col items-center justify-center mb-6 w-full max-w-full max-[360px]:scale-90 origin-center">
                                 {process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ? (
                                     <ReCAPTCHA
+                                        ref={recaptchaRef}
                                         sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
+                                        onExpired={() => setCaptchaToken(null)}
+                                        onErrored={() => setCaptchaToken(null)}
                                         onChange={(token) => {
                                             setCaptchaToken(token);
                                             if (token && errors.Captcha) {
@@ -4927,10 +4965,10 @@ function ContactForm() {
                                         <span className="inline-block">
                                             Appelez directement l&apos;atelier au{" "}
                                             <a
-                                                href="tel:+32476865407"
+                                                href="tel:+32468385082"
                                                 className="inline-flex items-center font-bold text-neutral-900 hover:text-[#927116] underline decoration-[#D4AF37]/70 underline-offset-2 py-2 px-1 -my-1.5 transition-colors"
                                             >
-                                                0476 86 54 07
+                                                +32 468 38 50 82
                                             </a>
                                         </span>
                                     </p>

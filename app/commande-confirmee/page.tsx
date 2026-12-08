@@ -42,6 +42,7 @@ function CommandeConfirmeeContent() {
 
     const { clearCart } = useCart();
     const qrRef = useRef<HTMLDivElement>(null);
+    const hasClearedCartRef = useRef(false);
 
     useEffect(() => {
         // Nettoyage impératif des styles résiduels
@@ -82,11 +83,6 @@ function CommandeConfirmeeContent() {
         };
     }, []);
 
-    // Vider le panier dès l'arrivée sur cet écran
-    useEffect(() => {
-        clearCart();
-    }, [clearCart]);
-
     // Récupérer les données depuis la session (ou fallback dev searchParams)
     useEffect(() => {
         let foundOrder: LastOrderSummary | null = null;
@@ -121,6 +117,18 @@ function CommandeConfirmeeContent() {
             };
         }
 
+        const isSoldeFinalOrder = Boolean(
+            foundOrder?.isSoldeFinal ||
+            foundOrder?.paymentMode === "solde_final" ||
+            foundOrder?.mode === "solde_final"
+        );
+
+        // Vider le panier une seule fois uniquement pour une commande initiale (et non lors du règlement d'un solde 70 %)
+        if (foundOrder && !isSoldeFinalOrder && !hasClearedCartRef.current) {
+            hasClearedCartRef.current = true;
+            clearCart();
+        }
+
         const timer = setTimeout(() => {
             if (foundOrder) {
                 setOrder(foundOrder);
@@ -132,7 +140,7 @@ function CommandeConfirmeeContent() {
         }, 0);
 
         return () => clearTimeout(timer);
-    }, [router, searchParams]);
+    }, [router, searchParams, clearCart]);
 
     // État d'ouverture de la modale / lightbox du QR Code
     const [isQrModalOpen, setIsQrModalOpen] = useState(false);
