@@ -9,9 +9,10 @@ import {
 import {
     FORMULES_FETES,
     CARTE_FETES_ITEMS,
-    isEarlyBirdFestivePromoActive
+    isEarlyBirdFestivePromoActive,
+    validateAndNormalizeFormuleSummary
 } from '../../data/menus-fetes';
-import { parseRepasDate, getDiffCalendarDays } from '../../lib/festive-reminders';
+import { parseRepasDate, getEffectivePickupDate, getDiffCalendarDays } from '../../lib/festive-reminders';
 import { buildEpcQrImageUrl } from '../../lib/festive-emails';
 import { escapeHtml, isValidEmailAddress } from '../../lib/escape-html';
 
@@ -61,23 +62,24 @@ function toPublicOrderDTO(order: FestiveOrderRecord): PublicFestiveOrderDTO {
     };
 }
 
-// Vérifie si l'ajustement est encore possible (J-7 avant le retrait au plus tôt, fail-closed si date invalide)
-function isAdjustmentAllowed(repasDateStr: string, currentDate: Date = new Date()): boolean {
+// Vérifie si l'ajustement est encore possible (J-7 avant la date effective de retrait, fail-closed si date invalide)
+function isAdjustmentAllowed(
+    repasDateStr: string,
+    retraitSlot?: string,
+    currentDate: Date = new Date()
+): boolean {
     if (!repasDateStr || !repasDateStr.trim()) return false;
 
     const targetDate = parseRepasDate(repasDateStr);
     if (!targetDate) return false;
 
-    // Date de retrait au plus tôt = la veille
-    const earliestPickup = new Date(targetDate);
-    earliestPickup.setDate(earliestPickup.getDate() - 1);
-
-    const diffDays = getDiffCalendarDays(earliestPickup, currentDate);
+    const pickupDate = getEffectivePickupDate(targetDate, retraitSlot);
+    const diffDays = getDiffCalendarDays(pickupDate, currentDate);
     return diffDays >= 7;
 }
 
 function evaluateOrderAdjustability(
-    order: { payment_mode: string; status: string; repas_date: string },
+    order: { payment_mode: string; status: string; repas_date: string; retrait_slot?: string },
     currentDate: Date = new Date()
 ): { canAdjust: boolean; canAdjustReason: CanAdjustReason; adjustmentMessage: string | null } {
     if (order.payment_mode !== 'acompte_30') {
@@ -112,7 +114,7 @@ function evaluateOrderAdjustability(
         };
     }
 
-    if (!isAdjustmentAllowed(order.repas_date, currentDate)) {
+    if (!isAdjustmentAllowed(order.repas_date, order.retrait_slot, currentDate)) {
         return {
             canAdjust: false,
             canAdjustReason: 'deadline_passed',
@@ -178,9 +180,14 @@ function recalculateAdditionItemServerSide(
         ? `${matchedFormule.title} (${matchedFormule.price}€)`
         : matchedCarte!.title;
 
-    const cleanSummary = Array.isArray(rawItem.coursesSummary)
-        ? rawItem.coursesSummary.map(s => String(s || '').trim()).filter(Boolean)
-        : undefined;
+    let cleanSummary: string[] | undefined;
+    if (matchedFormule) {
+        const validatedSummary = validateAndNormalizeFormuleSummary(matchedFormule, rawItem.coursesSummary);
+        if (!validatedSummary) {
+            return null;
+        }
+        cleanSummary = validatedSummary;
+    }
 
     return {
         id: rawId || `addition-${Date.now()}`,
@@ -299,23 +306,24 @@ export async function POST(req: Request) {
             verifiedAdditions.push(recalculated);
         }
 
-        const previousBalance = Math.round(Number(existingOrder.balance_remaining || 0) * 100) / 100;
         const additionalAmount = Math.round(
             verifiedAdditions.reduce((sum, item) => sum + Number(item.prixTotalLigne || 0), 0) * 100
         ) / 100;
-        const newBalanceTotal = Math.round((previousBalance + additionalAmount) * 100) / 100;
 
-        // Mise à jour en base de données
+        // Mise à jour atomique en base de données
         const updatedOrder = await updateFestiveOrderAdditions(
             orderId,
             cleanEmail,
             verifiedAdditions,
-            newBalanceTotal
+            additionalAmount
         );
 
         if (!updatedOrder) {
-            return NextResponse.json({ success: false, error: 'Commande introuvable lors de la mise à jour.' }, { status: 404 });
+            return NextResponse.json({ success: false, error: 'Commande introuvable ou non modifiable lors de la mise à jour.' }, { status: 404 });
         }
+
+        const newBalanceTotal = Math.round(Number(updatedOrder.balance_remaining || 0) * 100) / 100;
+        const previousBalance = Math.max(0, Math.round((newBalanceTotal - additionalAmount) * 100) / 100);
 
         // Préparation des informations bancaires et du QR Code SEPA EPC actualisé
         const IBAN = "BE22 0689 4683 8447";

@@ -77,11 +77,18 @@ export function getEffectivePickupDate(mealDate: Date, retraitSlot?: string): Da
 
 /**
  * Calcule le nombre exact de jours calendaires entre une date cible et une date de référence
- * (Indépendant de l'heure)
+ * (Date de référence évaluée explicitement dans le fuseau 'Europe/Brussels')
  */
 export function getDiffCalendarDays(target: Date, reference: Date = new Date()): number {
     const targetUtc = Date.UTC(target.getFullYear(), target.getMonth(), target.getDate());
-    const refUtc = Date.UTC(reference.getFullYear(), reference.getMonth(), reference.getDate());
+    const brusselsRefStr = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Europe/Brussels',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(reference);
+    const [refY, refM, refD] = brusselsRefStr.split('-').map(Number);
+    const refUtc = Date.UTC(refY, refM - 1, refD);
     return Math.round((targetUtc - refUtc) / (1000 * 60 * 60 * 24));
 }
 
@@ -109,10 +116,13 @@ export function isOrderDueForReminder(
     // Exactement 10 jours avant le retrait effectif OU 10 jours avant le repas
     const isExactJ10 = (diffPickup === 10 || diffMeal === 10);
 
-    // En mode rattrapage optionnel : commandes dont le retrait est dans 10 jours ou moins (mais pas dépassé)
-    const isCatchUp = options.allowCatchUp && (diffPickup <= 10 && diffPickup >= 0);
+    // Rattrapage borné actif par défaut (J-10 à J-5 avant le retrait effectif) si aucun rappel n'a encore été envoyé
+    const isBoundedCatchUp = diffPickup <= 10 && diffPickup >= 5;
 
-    const isDue = isExactJ10 || Boolean(isCatchUp);
+    // En mode rattrapage étendu optionnel (?catchUp=true) : jusqu'à J-0 avant le retrait
+    const isCatchUp = Boolean(options.allowCatchUp) && (diffPickup <= 10 && diffPickup >= 0);
+
+    const isDue = isExactJ10 || isBoundedCatchUp || isCatchUp;
 
     return {
         isDue,
@@ -197,7 +207,8 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
     const mealDate = parseRepasDate(order.repas_date);
     let j7DateFormatted = '';
     if (mealDate) {
-        const j7Date = new Date(mealDate);
+        const pickupDate = getEffectivePickupDate(mealDate, order.retrait_slot);
+        const j7Date = new Date(pickupDate);
         j7Date.setDate(j7Date.getDate() - 7);
         j7DateFormatted = j7Date.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' });
     }

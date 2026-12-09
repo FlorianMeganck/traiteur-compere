@@ -664,7 +664,7 @@ export const FORMULES_FETES: FestiveFormule[] = [
         title: "Formule Prestige",
         badge: "Produits d'exception",
         tagline: "4 Services",
-        subtitle: "Nos plus beaux produits de saison à votre table : Saint-Jacques, ris de veau, homard et chevreuil.",
+        subtitle: "Nos plus beaux produits de saison à votre table : Saint-Jacques, ris de veau et chevreuil.",
         price: 69.00,
         priceFormatted: "69,00 €",
         steps: [
@@ -713,6 +713,80 @@ export const FORMULES_FETES: FestiveFormule[] = [
         ]
     }
 ];
+
+/**
+ * Valide strictement la composition (`coursesSummary`) d'une formule par rapport à ses étapes officielles
+ * (`steps`) et au nombre de sélections requis (`selectionCount`).
+ * Retourne un tableau normalisé certifié ou `null` si la composition est invalide/incomplète/falsifiée.
+ */
+export function validateAndNormalizeFormuleSummary(
+    formule: FestiveFormule,
+    rawSummary: unknown
+): string[] | null {
+    if (!Array.isArray(rawSummary) || rawSummary.length !== formule.steps.length) {
+        return null;
+    }
+
+    const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+    const normalizeStepPrefix = (s: string) => norm(s).replace(/^\d+\s*/, '').trim();
+    const matchesOption = (candidate: string, opt: MenuOption): boolean => {
+        const candNorm = norm(candidate);
+        if (!candNorm) return false;
+        const shortTitle = opt.title.split(',')[0].replace(/\(.*?\)/g, '').trim();
+        return candNorm === norm(opt.title) || (shortTitle.length > 0 && candNorm === norm(shortTitle));
+    };
+
+    const normalizedLines: string[] = [];
+
+    for (let idx = 0; idx < formule.steps.length; idx++) {
+        const step = formule.steps[idx];
+        const line = String(rawSummary[idx] ?? '').trim();
+        if (!line) return null;
+
+        const colonIdx = line.indexOf(':');
+        if (colonIdx === -1) return null;
+
+        const prefix = line.slice(0, colonIdx).trim();
+        const selectionPart = line.slice(colonIdx + 1).trim();
+        if (!selectionPart) return null;
+
+        if (normalizeStepPrefix(prefix) !== normalizeStepPrefix(step.stepTitle)) {
+            return null;
+        }
+
+        const cleanStepTitle = step.stepTitle.replace(/^\d+\s*/, '');
+
+        if (step.selectionType === 'fixed') {
+            const allowed = step.fixedItem ? [step.fixedItem, ...step.options] : step.options;
+            const matchedOpt = allowed.find(o => matchesOption(selectionPart, o));
+            if (!matchedOpt) return null;
+            normalizedLines.push(`${cleanStepTitle}: ${matchedOpt.title}`);
+        } else if (step.selectionType === 'multiple_2' || step.selectionCount > 1) {
+            const parts = selectionPart.split(/\s*(?:\+|&)\s*/).map(p => p.trim()).filter(Boolean);
+            if (parts.length !== step.selectionCount) return null;
+
+            const matchedOpts: MenuOption[] = [];
+            for (const part of parts) {
+                const found = step.options.find(o => matchesOption(part, o));
+                if (!found) return null;
+                matchedOpts.push(found);
+            }
+
+            // Exiger des choix distincts à hauteur du selectionCount attendu
+            if (new Set(matchedOpts.map(o => o.id)).size !== step.selectionCount) {
+                return null;
+            }
+
+            normalizedLines.push(`${cleanStepTitle}: ${matchedOpts.map(o => o.title).join(' + ')}`);
+        } else {
+            const matchedOpt = step.options.find(o => matchesOption(selectionPart, o));
+            if (!matchedOpt) return null;
+            normalizedLines.push(`${cleanStepTitle}: ${matchedOpt.title}`);
+        }
+    }
+
+    return normalizedLines;
+}
 
 // Compatibilité descendante pour l'API de commande et les tunnels existants
 export const MENUS_FETES_DATA: FestiveMenu[] = FORMULES_FETES.map(f => ({

@@ -785,19 +785,15 @@ export async function updateFestiveOrderAdditions(
     orderId: string,
     email: string,
     newAdditionalItems: FestiveOrderItem[],
-    newBalanceRemaining: number
+    additionalAmount: number
 ): Promise<FestiveOrderRecord | null> {
-    const existing = await getFestiveOrder(orderId, email);
-    if (!existing) return null;
-
-    const combinedAdditionalItems = [...(existing.additional_items || []), ...newAdditionalItems];
-    const baseResume = (existing.resume_commande && existing.resume_commande.trim())
-        ? existing.resume_commande.trim()
-        : buildFestiveOrderResume(existing.items, existing.additional_items);
+    const rawId = (orderId || '').trim().toUpperCase();
+    const cleanId = rawId.startsWith('NOEL-') ? rawId : `NOEL-${rawId}`;
+    const cleanEmail = email.trim().toLowerCase();
+    const deltaAmount = Math.round(Number(additionalAmount || 0) * 100) / 100;
     const newAdditionSegment = formatFestiveItemsSummary(newAdditionalItems);
-    const updatedResume = newAdditionSegment
-        ? (baseResume ? `${baseResume} | + AJOUT : ${newAdditionSegment}` : `+ AJOUT : ${newAdditionSegment}`)
-        : baseResume;
+    const additionSummaryAppend = newAdditionSegment ? ` | + AJOUT : ${newAdditionSegment}` : '';
+    const newAdditionsJson = JSON.stringify(newAdditionalItems);
 
     const nowBrussels = getBrusselsTimestamp();
     const sql = getDb();
@@ -807,16 +803,23 @@ export async function updateFestiveOrderAdditions(
             await ensureFestiveOrdersTable();
             const updatedRows = await sql`
                 UPDATE festive_orders SET
-                    additional_items = ${JSON.stringify(combinedAdditionalItems)},
-                    resume_commande = ${updatedResume},
-                    balance_remaining = ${newBalanceRemaining},
+                    additional_items = COALESCE(additional_items, '[]'::jsonb) || ${newAdditionsJson}::jsonb,
+                    resume_commande = CASE
+                        WHEN resume_commande IS NOT NULL AND resume_commande <> ''
+                            THEN resume_commande || ${additionSummaryAppend}
+                        ELSE ${newAdditionSegment ? `+ AJOUT : ${newAdditionSegment}` : ''}
+                    END,
+                    balance_remaining = ROUND((COALESCE(balance_remaining, 0) + ${deltaAmount})::numeric, 2),
                     status = 'solde_en_attente',
                     updated_at = (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Brussels')
-                WHERE UPPER(id) = ${existing.id.toUpperCase()}
+                WHERE UPPER(id) = ${cleanId}
+                  AND LOWER(TRIM(email)) = ${cleanEmail}
+                  AND payment_mode = 'acompte_30'
+                  AND status IN ('deposit_paid', 'solde_en_attente')
                 RETURNING *;
             `;
             if (!updatedRows || updatedRows.length === 0) {
-                throw new Error(`Aucune ligne mise à jour en base pour la commande ${existing.id}`);
+                return null;
             }
             const updatedOrder = mapRowToOrder(updatedRows[0] as Record<string, unknown>);
             saveFallbackOrder(updatedOrder);
@@ -827,9 +830,20 @@ export async function updateFestiveOrderAdditions(
         }
     }
 
+    const existing = await getFestiveOrder(cleanId, cleanEmail);
+    if (!existing) return null;
+
+    const combinedAdditionalItems = [...(existing.additional_items || []), ...newAdditionalItems];
+    const baseResume = (existing.resume_commande && existing.resume_commande.trim())
+        ? existing.resume_commande.trim()
+        : buildFestiveOrderResume(existing.items, existing.additional_items);
+    const updatedResume = newAdditionSegment
+        ? (baseResume ? `${baseResume} | + AJOUT : ${newAdditionSegment}` : `+ AJOUT : ${newAdditionSegment}`)
+        : baseResume;
+
     existing.additional_items = combinedAdditionalItems;
     existing.resume_commande = updatedResume;
-    existing.balance_remaining = newBalanceRemaining;
+    existing.balance_remaining = Math.round((Number(existing.balance_remaining || 0) + deltaAmount) * 100) / 100;
     existing.status = 'solde_en_attente';
     existing.updated_at = nowBrussels;
     saveFallbackOrder(existing);

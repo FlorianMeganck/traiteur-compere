@@ -286,10 +286,23 @@ function CommandeConfirmeeContent() {
     const SOLDE_NUM = parseFloat(solde);
     const REMISE_NUM = parseFloat(remise);
 
-    // Chaîne SEPA EPC QR Code standardisée
+    // Normalisation stricte de la communication bancaire selon le standard SEPA EPC (EPC069-12)
+    const sanitizeEpcCommunication = (communication: string): string => {
+        return String(communication || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[\r\n\t]+/g, " ")
+            .replace(/[^A-Za-z0-9 -]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 140);
+    };
+
+    // Chaîne SEPA EPC QR Code standardisée (terminée strictement à la ligne 11)
     const generateEPCString = () => {
         const montantStr = TOPAY_NUM > 0 ? `EUR${TOPAY_NUM.toFixed(2)}` : (TOTAL_NUM > 0 ? `EUR${TOTAL_NUM.toFixed(2)}` : "");
-        return `BCD\n002\n1\nSCT\n${BIC}\n${BENEFICIAIRE}\n${IBAN_CLEAN}\n${montantStr}\n\n\n${COMMUNICATION}\n\n`;
+        const safeCommunication = sanitizeEpcCommunication(COMMUNICATION);
+        return `BCD\n002\n1\nSCT\n${BIC}\n${BENEFICIAIRE}\n${IBAN_CLEAN}\n${montantStr}\n\n\n${safeCommunication}`;
     };
 
     // Téléchargement du QR Code en image PNG

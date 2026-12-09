@@ -37,7 +37,7 @@ export function sanitizeEpcCommunication(communication: string): string {
 export function buildEpcQrString(amount: number, communication: string): string {
     const montantStr = Number.isFinite(amount) && amount > 0 ? `EUR${amount.toFixed(2)}` : '';
     const safeCommunication = sanitizeEpcCommunication(communication);
-    return `BCD\n002\n1\nSCT\n${BIC}\n${BENEFICIAIRE}\n${IBAN_CLEAN}\n${montantStr}\n\n\n${safeCommunication}\n\n`;
+    return `BCD\n002\n1\nSCT\n${BIC}\n${BENEFICIAIRE}\n${IBAN_CLEAN}\n${montantStr}\n\n\n${safeCommunication}`;
 }
 
 /**

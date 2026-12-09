@@ -11,6 +11,7 @@ import {
     isFestiveDateJ4Locked,
     calculateFestiveOrderPricing,
     isFestiveCartItem,
+    validateAndNormalizeFormuleSummary,
     FestiveValidationMode
 } from '../../data/menus-fetes';
 import { insertFestiveOrder, buildFestiveOrderResume, FestiveOrderItem } from '../../lib/db';
@@ -187,11 +188,19 @@ export async function POST(req: Request) {
                     : matchedCarte!.title;
                 const officialBadge = matchedFormule ? 'Formule Fêtes' : matchedCarte!.categoryLabel;
 
-                const cleanCoursesSummary = matchedFormule && Array.isArray(item.coursesSummary)
-                    ? item.coursesSummary.map(s => String(s ?? '').trim()).filter(Boolean)
-                    : undefined;
+                let cleanCoursesSummary: string[] | undefined;
+                if (matchedFormule) {
+                    const validatedSummary = validateAndNormalizeFormuleSummary(matchedFormule, item.coursesSummary);
+                    if (!validatedSummary) {
+                        return NextResponse.json(
+                            { success: false, error: 'La composition d\'une formule sélectionnée est invalide ou incomplète.' },
+                            { status: 400 }
+                        );
+                    }
+                    cleanCoursesSummary = validatedSummary;
+                }
                 const cleanCoursesDescription = matchedFormule
-                    ? (typeof item.coursesDescription === 'string' ? item.coursesDescription.trim() : '')
+                    ? (cleanCoursesSummary ? cleanCoursesSummary.map(cleanDishTitle).join(' / ') : '')
                     : `${matchedCarte!.categoryLabel} • ${matchedCarte!.priceFormatted} / ${matchedCarte!.unitLabel}`;
 
                 verifiedCartItems.push({

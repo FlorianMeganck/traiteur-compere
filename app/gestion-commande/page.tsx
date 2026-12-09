@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -59,6 +59,7 @@ function GestionCommandeContent() {
     // Nouveaux ajouts en cours (non encore validés)
     const [pendingAdditions, setPendingAdditions] = useState<FestiveOrderItem[]>([]);
     const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+    const isSubmittingRef = useRef(false);
 
     // Modales
     const [isFormuleModalOpen, setIsFormuleModalOpen] = useState(false);
@@ -152,8 +153,19 @@ function GestionCommandeContent() {
         setIsFormuleModalOpen(true);
     };
 
+    const isFormuleSelectionComplete = activeFormule
+        ? activeFormule.steps.every(step => {
+            if (step.selectionType === 'fixed') return true;
+            const val = formuleSelections[step.id];
+            if (step.selectionType === 'multiple_2' || step.selectionCount > 1) {
+                return Array.isArray(val) && val.length === step.selectionCount;
+            }
+            return typeof val === 'string' && step.options.some(o => o.id === val);
+        })
+        : false;
+
     const handleAddFormuleToPending = () => {
-        if (!activeFormule) return;
+        if (!activeFormule || !isFormuleSelectionComplete) return;
 
         const summary: string[] = [];
         activeFormule.steps.forEach(step => {
@@ -237,8 +249,9 @@ function GestionCommandeContent() {
 
     // Redirection vers l'écran dédié de paiement du solde final
     const handleProceedToPayment = async () => {
-        if (!order) return;
+        if (!order || isSubmittingRef.current) return;
 
+        isSubmittingRef.current = true;
         setIsProcessingPayment(true);
         try {
             let currentOrderData = order;
@@ -259,6 +272,7 @@ function GestionCommandeContent() {
                 const data = await res.json();
                 if (!res.ok || !data.success) {
                     alert(data?.error || "Une erreur est survenue lors de l'enregistrement de vos modifications.");
+                    isSubmittingRef.current = false;
                     setIsProcessingPayment(false);
                     return;
                 }
@@ -319,6 +333,7 @@ function GestionCommandeContent() {
             }
         } catch {
             alert("Erreur de connexion. Veuillez réessayer.");
+            isSubmittingRef.current = false;
             setIsProcessingPayment(false);
         }
     };
@@ -1006,8 +1021,10 @@ function GestionCommandeContent() {
                             </div>
 
                             <button
+                                type="button"
                                 onClick={handleAddFormuleToPending}
-                                className="bg-black hover:bg-[#D4AF37] text-white hover:text-black py-3 px-6 rounded-full font-serif font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
+                                disabled={!isFormuleSelectionComplete}
+                                className="bg-black hover:bg-[#D4AF37] text-white hover:text-black py-3 px-6 rounded-full font-serif font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 Valider cet ajout
                             </button>

@@ -171,9 +171,20 @@ export default function MenusFetesClient() {
         });
     };
 
+    const isModalSelectionComplete = activeFormuleModal
+        ? activeFormuleModal.steps.every(step => {
+            if (step.selectionType === 'fixed') return true;
+            const val = modalSelections[step.id];
+            if (step.selectionType === 'multiple_2' || step.selectionCount > 1) {
+                return Array.isArray(val) && val.length === step.selectionCount;
+            }
+            return typeof val === 'string' && step.options.some(o => o.id === val);
+        })
+        : false;
+
     // Valider et ajouter une Formule au panier
     const handleConfirmAddToCart = () => {
-        if (!activeFormuleModal) return;
+        if (!activeFormuleModal || !isModalSelectionComplete) return;
 
         const selectedDishesShort: string[] = [];
         const coursesSummaryLines: string[] = [];
@@ -1441,7 +1452,8 @@ export default function MenusFetesClient() {
                                 <button
                                     type="button"
                                     onClick={handleConfirmAddToCart}
-                                    className="w-full sm:w-auto bg-black hover:bg-[#D4AF37] text-white hover:text-black py-3.5 px-8 rounded-full font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                                    disabled={!isModalSelectionComplete}
+                                    className="w-full sm:w-auto bg-black hover:bg-[#D4AF37] text-white hover:text-black py-3.5 px-8 rounded-full font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     <ShoppingCart size={15} aria-hidden="true" />
                                     <span>Ajouter au panier</span>

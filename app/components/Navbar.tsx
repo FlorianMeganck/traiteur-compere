@@ -729,10 +729,10 @@ export default function Navbar() {
                                                 <span className="inline-block">
                                                     Appelez directement l&apos;atelier au{" "}
                                                     <a
-                                                        href="tel:+32476865407"
+                                                        href="tel:+32468385082"
                                                         className="inline-flex items-center font-bold text-neutral-900 hover:text-[#927116] underline decoration-[#D4AF37]/70 underline-offset-2 py-2 px-1 -my-1.5 transition-colors"
                                                     >
-                                                        0476 86 54 07
+                                                        +32 468 38 50 82
                                                     </a>
                                                 </span>
                                             </p>
