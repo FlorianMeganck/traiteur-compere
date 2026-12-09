@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import crypto from 'crypto';
-import { MENU_DATA } from '../../data/plats-prepares';
+import { MENU_DATA, isPlatVisible } from '../../data/plats-prepares';
 import {
     FORMULES_FETES,
     CARTE_FETES_ITEMS,
@@ -61,8 +61,17 @@ export async function POST(req: Request) {
             return NextResponse.json({ success: false, error: 'Votre panier est vide' }, { status: 400 });
         }
 
-        // 1.5 Validation stricte reCAPTCHA côté serveur lorsque RECAPTCHA_SECRET_KEY est défini
-        if (process.env.RECAPTCHA_SECRET_KEY) {
+        // 1.5 Validation stricte reCAPTCHA côté serveur (fail-closed en production)
+        const recaptchaSecret = process.env.RECAPTCHA_SECRET_KEY?.trim();
+        if (process.env.NODE_ENV === 'production' && !recaptchaSecret) {
+            console.error('RECAPTCHA_SECRET_KEY manquante en production.');
+            return NextResponse.json(
+                { success: false, error: 'Service de validation temporairement indisponible. Veuillez réessayer plus tard.' },
+                { status: 500 }
+            );
+        }
+
+        if (recaptchaSecret) {
             if (!captchaToken || typeof captchaToken !== 'string' || !captchaToken.trim()) {
                 return NextResponse.json(
                     { success: false, error: 'Veuillez valider le contrôle anti-robot (reCAPTCHA).' },
@@ -75,7 +84,7 @@ export async function POST(req: Request) {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: new URLSearchParams({
-                        secret: process.env.RECAPTCHA_SECRET_KEY,
+                        secret: recaptchaSecret,
                         response: captchaToken.trim()
                     }).toString()
                 });
@@ -94,6 +103,8 @@ export async function POST(req: Request) {
                 );
             }
         }
+
+        const now = new Date();
 
         // 2. Sécurité : Reconstruction et certification stricte du panier côté serveur depuis les catalogues officiels
         type VerifiedCartItem = FestiveOrderItem & { prixTotalLigne: number };
@@ -277,6 +288,13 @@ export async function POST(req: Request) {
                     );
                 }
 
+                if (!isPlatVisible(dayData.day, weekData.id, now)) {
+                    return NextResponse.json(
+                        { success: false, error: 'Le délai de commande (J-2 avant le retrait) est expiré pour un ou plusieurs plats sélectionnés.' },
+                        { status: 400 }
+                    );
+                }
+
                 const verifiedSoupes: Record<string, number> = {};
                 let totalSoupes = 0;
 
@@ -369,9 +387,9 @@ export async function POST(req: Request) {
             verifiedCartItems.some(i => isFestiveCartItem(i));
         const isFestiveOrder = isOrderFestiveContext || hasFestiveItem;
         const orderTitle = isFestiveOrder ? 'Menus de Fêtes 2026' : 'Plats Préparés';
-        const now = new Date();
+        const cleanCreneauRetrait = typeof creneauRetrait === 'string' ? creneauRetrait.trim() : '';
 
-        // 2.2 Validation serveur stricte de la date de repas Fêtes (calendrier officiel + verrou J-4 Europe/Brussels)
+        // 2.2 Validation serveur stricte de la date de repas Fêtes (calendrier officiel + verrou J-4 Europe/Brussels) et créneau
         let verifiedFestiveDateLabel = '';
         if (isFestiveOrder) {
             const rawDateEvenement = typeof dateEvenement === 'string' ? dateEvenement.trim() : '';
@@ -399,6 +417,16 @@ export async function POST(req: Request) {
                     {
                         success: false,
                         error: 'Le délai de réservation (J-4 avant la date de retrait) est expiré pour la date choisie.'
+                    },
+                    { status: 400 }
+                );
+            }
+
+            if (!cleanCreneauRetrait) {
+                return NextResponse.json(
+                    {
+                        success: false,
+                        error: 'Veuillez sélectionner un créneau de retrait à l\'atelier.'
                     },
                     { status: 400 }
                 );
@@ -459,7 +487,7 @@ export async function POST(req: Request) {
                     email: cleanMailInput.toLowerCase(),
                     telephone: normalizedTel,
                     repas_date: verifiedFestiveDateLabel,
-                    retrait_slot: String(creneauRetrait || '').trim(),
+                    retrait_slot: cleanCreneauRetrait,
                     payment_mode: isAcompteMode ? 'acompte_30' : 'total_100',
                     status: 'pending_payment',
                     validation_token: validationToken,
@@ -657,8 +685,8 @@ export async function POST(req: Request) {
                 const safeSubjectDate = String(effectiveDateEvenement || dateSoumission || 'Fêtes')
                     .replace(/[\r\n]+/g, ' ')
                     .trim();
-                const safeCreneauHtml = creneauRetrait
-                    ? String(creneauRetrait).split(' | ').map(part => escapeHtml(part)).join('<br/>')
+                const safeCreneauHtml = cleanCreneauRetrait
+                    ? cleanCreneauRetrait.split(' | ').map(part => escapeHtml(part)).join('<br/>')
                     : '';
 
                 // Email au Traiteur (Atelier)
@@ -1006,10 +1034,9 @@ export async function POST(req: Request) {
 
     } catch (error: unknown) {
         console.error("Erreur critique lors de la création de la commande :", error);
-        const errorMessage = error instanceof Error ? error.message : 'Erreur interne du serveur lors de la validation de la commande';
         return NextResponse.json({
             success: false,
-            error: errorMessage
+            error: 'Erreur interne du serveur lors de la validation de la commande.'
         }, { status: 500 });
     }
 }

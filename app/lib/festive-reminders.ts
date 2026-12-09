@@ -195,14 +195,22 @@ export function renderOrderItemsTable(items: FestiveOrderItem[], additionalItems
 /**
  * 1. Template Email Rappel Solde (acompte_30 avec solde restant)
  */
-export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl: string = 'https://www.traiteur-compere.be'): { subject: string; html: string } {
+export function generateReminderEmailAcompte(
+    order: FestiveOrderRecord,
+    baseUrl: string = 'https://www.traiteur-compere.be',
+    options: { diffPickup?: number | null } = {}
+): { subject: string; html: string } {
     const safeSubjectOrderId = String(order.id || '').replace(/[\r\n]+/g, ' ').trim();
-    const subject = `Votre réveillon approche : il vous reste 3 jours pour solder votre commande Traiteur Compère (N° ${safeSubjectOrderId})`;
     const balanceFormatted = formatPrice(order.balance_remaining);
     const prenomClean = escapeHtml(cleanCapitalize(order.prenom));
     const safeOrderIdHtml = escapeHtml(order.id);
     const orderManagementUrl = `${baseUrl.replace(/\/$/, '')}/gestion-commande?order=${encodeURIComponent(order.id)}&email=${encodeURIComponent(order.email)}`;
-    const communicationSolde = `${safeSubjectOrderId} - SOLDE FINAL`;
+    const fullNameUpper = `${(order.nom || '').trim().toUpperCase()} ${(order.prenom || '').trim().toUpperCase()}`
+        .replace(/[\r\n]+/g, ' ')
+        .trim();
+    const communicationSolde = fullNameUpper
+        ? `${safeSubjectOrderId} - SOLDE FINAL - ${fullNameUpper}`
+        : `${safeSubjectOrderId} - SOLDE FINAL`;
 
     const mealDate = parseRepasDate(order.repas_date);
     let j7DateFormatted = '';
@@ -211,6 +219,62 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
         const j7Date = new Date(pickupDate);
         j7Date.setDate(j7Date.getDate() - 7);
         j7DateFormatted = j7Date.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    const diffPickup = typeof options.diffPickup === 'number' ? options.diffPickup : null;
+    const isCatchUp = diffPickup !== null && diffPickup < 10;
+    const daysLeft = diffPickup !== null ? Math.max(0, diffPickup) : 10;
+
+    let subject = `Votre réveillon approche : il vous reste 3 jours pour solder votre commande Traiteur Compère (N° ${safeSubjectOrderId})`;
+    let badgeText = `RAPPEL ÉCHÉANCE • J-10 • COMMANDE N° ${safeOrderIdHtml}`;
+    let introHtml = `Votre réveillon approche à grands pas ! Dans <strong>10 jours</strong>, nous aurons le plaisir de vous accueillir pour la remise de vos mets de fêtes préparés par notre brigade.`;
+    let balanceHeading = `SOLDE RESTANT (70 %) — ÉCHÉANCE SOUS 3 JOURS (J-7)`;
+    let deadlineTextHtml = `
+        Vous disposez de <strong>3 jours</strong> pour régler le solde restant des 70 % — soit <strong>au plus tard 7 jours avant la date de retrait (J-7${j7DateFormatted ? `, le ${escapeHtml(j7DateFormatted)}` : ''})</strong>.
+        <br/><br/>
+        <strong>C'est également jusqu'à J-7 que vous pouvez encore ajuster le nombre de convives ou ajouter des mets sur votre espace de gestion.</strong>
+    `;
+    let virementDeadlineLabel = `Solde (70 %) à régler sous 3 jours (au plus tard à J-7${j7DateFormatted ? `, le ${escapeHtml(j7DateFormatted)}` : ''}) :`;
+
+    if (isCatchUp) {
+        badgeText = `RAPPEL ÉCHÉANCE • J-${daysLeft} • COMMANDE N° ${safeOrderIdHtml}`;
+        const delayLabel = daysLeft === 0
+            ? `aujourd'hui`
+            : daysLeft === 1
+                ? `demain`
+                : `dans <strong>${daysLeft} jours</strong>`;
+        introHtml = `Votre retrait approche à grands pas ! Nous aurons le plaisir de vous accueillir ${delayLabel} à notre atelier pour la remise de vos mets de fêtes préparés par notre brigade.`;
+
+        if (diffPickup > 7) {
+            const daysToJ7 = diffPickup - 7;
+            const daysWord = `${daysToJ7} jour${daysToJ7 > 1 ? 's' : ''}`;
+            subject = `Votre retrait approche : il vous reste ${daysWord} pour solder votre commande Traiteur Compère (N° ${safeSubjectOrderId})`;
+            balanceHeading = `SOLDE RESTANT (70 %) — ÉCHÉANCE SOUS ${daysWord.toUpperCase()} (J-7)`;
+            deadlineTextHtml = `
+                Il vous reste <strong>${daysWord}</strong> pour régler le solde restant des 70 % — soit <strong>au plus tard 7 jours avant la date de retrait (J-7${j7DateFormatted ? `, le ${escapeHtml(j7DateFormatted)}` : ''})</strong>.
+                <br/><br/>
+                <strong>C'est également jusqu'à J-7 que vous pouvez encore ajuster le nombre de convives ou ajouter des mets sur votre espace de gestion.</strong>
+            `;
+            virementDeadlineLabel = `Solde (70 %) à régler sous ${daysWord} (au plus tard à J-7${j7DateFormatted ? `, le ${escapeHtml(j7DateFormatted)}` : ''}) :`;
+        } else if (diffPickup === 7) {
+            subject = `Dernier jour (J-7) pour solder votre commande Traiteur Compère (N° ${safeSubjectOrderId})`;
+            balanceHeading = `SOLDE RESTANT (70 %) — ÉCHÉANCE AUJOURD'HUI (J-7)`;
+            deadlineTextHtml = `
+                C'est aujourd'hui la date limite <strong>J-7 (${j7DateFormatted ? `${escapeHtml(j7DateFormatted)}, ` : ''}7 jours avant votre date de retrait)</strong> pour régler le solde restant des 70 %.
+                <br/><br/>
+                <strong>C'est également votre dernier jour pour ajuster le nombre de convives ou ajouter des mets sur votre espace de gestion.</strong>
+            `;
+            virementDeadlineLabel = `Solde (70 %) à régler aujourd'hui (échéance J-7${j7DateFormatted ? `, le ${escapeHtml(j7DateFormatted)}` : ''}) :`;
+        } else {
+            subject = `Rappel important : régularisation du solde de votre commande Traiteur Compère (N° ${safeSubjectOrderId})`;
+            balanceHeading = `SOLDE RESTANT (70 %) — À RÉGLER DÈS QUE POSSIBLE`;
+            deadlineTextHtml = `
+                La date limite de J-7 (${j7DateFormatted ? `le ${escapeHtml(j7DateFormatted)}, ` : ''}7 jours avant votre date de retrait) étant désormais dépassée, merci de procéder au règlement du solde restant des 70 % <strong>dans les plus brefs délais</strong> avant votre retrait.
+                <br/><br/>
+                Les ajustements en ligne étant clôturés depuis J-7, contactez notre atelier par téléphone pour toute demande urgente.
+            `;
+            virementDeadlineLabel = `Solde (70 %) à régler dès que possible avant votre date de retrait :`;
+        }
     }
 
     const html = `
@@ -238,9 +302,9 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
                             </div>
                             <div style="width: 48px; height: 1px; background-color: #D4AF37; margin: 16px auto;"></div>
                             
-                            <!-- BADGE ÉCHÉANCE J-10 -->
+                            <!-- BADGE ÉCHÉANCE -->
                             <div style="display: inline-block; background-color: #FAF6EB; border: 1px solid #D4AF37; border-radius: 9999px; padding: 6px 18px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #8A6D1F;">
-                                RAPPEL ÉCHÉANCE • J-10 • COMMANDE N° ${safeOrderIdHtml}
+                                ${badgeText}
                             </div>
                         </td>
                     </tr>
@@ -252,21 +316,19 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
                                 Bonjour <strong>${prenomClean}</strong>,
                             </p>
                             <p style="margin: 0 0 24px 0; font-size: 14px; color: #444444; line-height: 1.6;">
-                                Votre réveillon approche à grands pas ! Dans <strong>10 jours</strong>, nous aurons le plaisir de vous accueillir pour la remise de vos mets de fêtes préparés par notre brigade.
+                                ${introHtml}
                             </p>
 
                             <!-- ENCART SOLDE RESTANT & BOUTON ACTION DIRECT -->
                             <div style="background-color: #FAF6EB; border: 1px solid #E8D8A6; border-radius: 10px; padding: 24px; margin: 0 0 26px 0; text-align: center;">
                                 <div style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #8A6D1F; margin-bottom: 6px;">
-                                    SOLDE RESTANT (70 %) — ÉCHÉANCE SOUS 3 JOURS (J-7)
+                                    ${balanceHeading}
                                 </div>
                                 <div style="font-size: 32px; font-weight: 800; color: #B89327; margin: 4px 0 12px 0;">
                                     ${balanceFormatted} €
                                 </div>
                                 <p style="margin: 0 0 20px 0; font-size: 13px; color: #555555; line-height: 1.55; max-width: 480px; margin-left: auto; margin-right: auto;">
-                                    Vous disposez de <strong>3 jours</strong> pour régler le solde restant des 70 % — soit <strong>au plus tard 7 jours avant la date du repas (J-7${j7DateFormatted ? `, le ${escapeHtml(j7DateFormatted)}` : ''})</strong>.
-                                    <br/><br/>
-                                    <strong>C'est également jusqu'à J-7 que vous pouvez encore ajuster le nombre de convives ou ajouter des mets sur votre espace de gestion.</strong>
+                                    ${deadlineTextHtml}
                                 </p>
 
                                 <!-- BOUTON DORÉ DIRECT -->
@@ -339,7 +401,7 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
                                 </div>
 
                                 <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #E8E2D5; font-size: 13px; color: #1A1A1A;">
-                                    <strong>Solde (70 %) à régler sous 3 jours (au plus tard à J-7${j7DateFormatted ? `, le ${escapeHtml(j7DateFormatted)}` : ''}) :</strong> <span style="font-size: 16px; font-weight: 700; color: #B89327;">${balanceFormatted} €</span>
+                                    <strong>${virementDeadlineLabel}</strong> <span style="font-size: 16px; font-weight: 700; color: #B89327;">${balanceFormatted} €</span>
                                 </div>
                             </div>
 
@@ -377,13 +439,26 @@ export function generateReminderEmailAcompte(order: FestiveOrderRecord, baseUrl:
 /**
  * 2. Template Email Rappel Logistique (total_100 ou commande déjà soldée)
  */
-export function generateReminderEmailSoldé(order: FestiveOrderRecord, baseUrl: string = 'https://www.traiteur-compere.be'): { subject: string; html: string } {
+export function generateReminderEmailSoldé(
+    order: FestiveOrderRecord,
+    baseUrl: string = 'https://www.traiteur-compere.be',
+    options: { diffPickup?: number | null } = {}
+): { subject: string; html: string } {
     const safeSubjectOrderId = String(order.id || '').replace(/[\r\n]+/g, ' ').trim();
-    const subject = `J-10 : Votre repas de fête se prépare chez Traiteur Compère (N° ${safeSubjectOrderId})`;
+    const diffPickup = typeof options.diffPickup === 'number' ? options.diffPickup : null;
+    const isCatchUp = diffPickup !== null && diffPickup < 10;
+    const daysLeft = diffPickup !== null ? Math.max(0, diffPickup) : 10;
+    const dayBadge = isCatchUp ? `J-${daysLeft}` : 'J-10';
+    const subject = `${dayBadge} : Votre repas de fête se prépare chez Traiteur Compère (N° ${safeSubjectOrderId})`;
     const prenomClean = escapeHtml(cleanCapitalize(order.prenom));
     const safeOrderIdHtml = escapeHtml(order.id);
     const orderManagementUrl = `${baseUrl.replace(/\/$/, '')}/gestion-commande?order=${encodeURIComponent(order.id)}&email=${encodeURIComponent(order.email)}`;
     const itemsTableHtml = renderOrderItemsTable(order.items, order.additional_items);
+    const introLogisticsHtml = isCatchUp
+        ? (daysLeft === 0
+            ? `C'est <strong>aujourd'hui</strong> le jour de votre retrait ! Notre brigade culinaire finalise votre commande avec tout le soin et l'exigence artisanale qui font la renommée de la Maison Compère.`
+            : `À <strong>${daysLeft} jour${daysLeft > 1 ? 's' : ''}</strong> de votre retrait, notre brigade culinaire s'active pour préparer vos commandes avec tout le soin et l'exigence artisanale qui font la renommée de la Maison Compère.`)
+        : `À <strong>10 jours</strong> de votre retrait, notre brigade culinaire s'active pour préparer vos commandes avec tout le soin et l'exigence artisanale qui font la renommée de la Maison Compère.`;
 
     const html = `
 <!DOCTYPE html>
@@ -412,7 +487,7 @@ export function generateReminderEmailSoldé(order: FestiveOrderRecord, baseUrl: 
                             
                             <!-- BADGE STATUT SOLDÉ -->
                             <div style="display: inline-block; background-color: #F4F8F4; border: 1px solid #CBE2CB; border-radius: 9999px; padding: 6px 18px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #2D6A2E;">
-                                COMMANDE SOLDÉE • J-10 • N° ${safeOrderIdHtml}
+                                COMMANDE SOLDÉE • ${dayBadge} • N° ${safeOrderIdHtml}
                             </div>
                         </td>
                     </tr>
@@ -424,7 +499,7 @@ export function generateReminderEmailSoldé(order: FestiveOrderRecord, baseUrl: 
                                 Bonjour <strong>${prenomClean}</strong>,
                             </p>
                             <p style="margin: 0 0 20px 0; font-size: 14px; color: #444444; line-height: 1.6;">
-                                À <strong>10 jours</strong> de votre réveillon, notre brigade culinaire s'active pour préparer vos commandes avec tout le soin et l'exigence artisanale qui font la renommée de la Maison Compère.
+                                ${introLogisticsHtml}
                             </p>
 
                             <!-- ENCART CONFIRMATION COMMANDE SOLDÉE -->

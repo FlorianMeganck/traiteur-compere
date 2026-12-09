@@ -158,8 +158,8 @@ async function handleCronExecution(req: Request) {
                 order.status !== 'fully_paid';
 
             const emailData = hasPendingBalance
-                ? generateReminderEmailAcompte(order, baseUrl)
-                : generateReminderEmailSoldé(order, baseUrl);
+                ? generateReminderEmailAcompte(order, baseUrl, { diffPickup: check.diffPickup })
+                : generateReminderEmailSoldé(order, baseUrl, { diffPickup: check.diffPickup });
 
             // Envoi de l'email
             if (dryRun) {
@@ -179,33 +179,50 @@ async function handleCronExecution(req: Request) {
                 sentCount++;
             } else {
                 try {
-                    if (resend) {
-                        const { error: sendError } = await resend.emails.send({
-                            from: FROM_EMAIL,
-                            to: order.email,
-                            replyTo: 'contact@traiteur-compere.be',
+                    if (!resend) {
+                        console.error(`RESEND_API_KEY manquante ou invalide : rappel non envoyé pour ${order.id}`);
+                        errorCount++;
+                        results.push({
+                            orderId: order.id,
+                            email: order.email,
+                            mode: hasPendingBalance ? 'acompte_30' : 'total_100',
+                            balanceRemaining: Number(order.balance_remaining || 0),
+                            repasDate: order.repas_date,
+                            retraitSlot: order.retrait_slot,
+                            diffPickupDays: check.diffPickup,
+                            diffMealDays: check.diffMeal,
+                            status: 'error',
                             subject: emailData.subject,
-                            html: emailData.html
+                            error: 'RESEND_API_KEY non configurée : e-mail non envoyé.'
                         });
+                        continue;
+                    }
 
-                        if (sendError) {
-                            console.error(`Erreur Resend rappel pour ${order.id}:`, sendError);
-                            errorCount++;
-                            results.push({
-                                orderId: order.id,
-                                email: order.email,
-                                mode: hasPendingBalance ? 'acompte_30' : 'total_100',
-                                balanceRemaining: Number(order.balance_remaining || 0),
-                                repasDate: order.repas_date,
-                                retraitSlot: order.retrait_slot,
-                                diffPickupDays: check.diffPickup,
-                                diffMealDays: check.diffMeal,
-                                status: 'error',
-                                subject: emailData.subject,
-                                error: String(sendError.message || sendError)
-                            });
-                            continue;
-                        }
+                    const { error: sendError } = await resend.emails.send({
+                        from: FROM_EMAIL,
+                        to: order.email,
+                        replyTo: 'contact@traiteur-compere.be',
+                        subject: emailData.subject,
+                        html: emailData.html
+                    });
+
+                    if (sendError) {
+                        console.error(`Erreur Resend rappel pour ${order.id}:`, sendError);
+                        errorCount++;
+                        results.push({
+                            orderId: order.id,
+                            email: order.email,
+                            mode: hasPendingBalance ? 'acompte_30' : 'total_100',
+                            balanceRemaining: Number(order.balance_remaining || 0),
+                            repasDate: order.repas_date,
+                            retraitSlot: order.retrait_slot,
+                            diffPickupDays: check.diffPickup,
+                            diffMealDays: check.diffMeal,
+                            status: 'error',
+                            subject: emailData.subject,
+                            error: String(sendError.message || sendError)
+                        });
+                        continue;
                     }
 
                     // Mise à jour immédiate en base (UPDATE festive_orders SET reminder_sent_at = NOW())

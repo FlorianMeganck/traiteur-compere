@@ -39,6 +39,24 @@ type CategoryData = { id: string; title: string; items: ItemAllergens[] };
 
 const allergenMatrix: CategoryData[] = [
     {
+        id: "fetes",
+        title: "Menus de Fêtes 2026",
+        items: [
+            { name: "Cuillère de mousse de volaille façon Périgord (noisettes)", allergens: ["LAI", "OEU", "FRU", "SUL"] },
+            { name: "Blini de maquereau fumé, raifort et pomme verte", allergens: ["GLU", "POI", "LAI", "OEU", "MOU"] },
+            { name: "Roulé de jambon d'Ardenne, Herve et sirop de Liège", allergens: ["LAI", "SUL"] },
+            { name: "Velouté de cresson / Velouté de potiron et châtaignes", allergens: ["LAI", "CEL"] },
+            { name: "Foie gras de canard mi-cuit, chutney de figues et brioche dorée", allergens: ["GLU", "LAI", "OEU", "SUL"] },
+            { name: "Carpaccio de noix de St-Jacques, agrumes et confit pamplemousse", allergens: ["MOL"] },
+            { name: "Cassolette de ris de veau dorés au beurre, crème aux champignons", allergens: ["GLU", "LAI", "CEL", "SUL"] },
+            { name: "Raviolis farcis aux girolles, crème de parmesan affiné", allergens: ["GLU", "LAI", "OEU"] },
+            { name: "Filet de chevreuil rôti, sauce aux agrumes et chocolat noir", allergens: ["LAI", "CEL", "SOJ", "SUL"] },
+            { name: "Suprême de pintadeau laqué au miel, mandarines et jus corsé", allergens: ["CEL", "SUL"] },
+            { name: "Pavé de saumon à l'oseille, crème légère au champagne", allergens: ["POI", "LAI", "CEL", "SUL"] },
+            { name: "Bûchettes artisanales La Pavée (Framboise, Chocolat, Moka)", allergens: ["GLU", "LAI", "OEU", "FRU", "SOJ"] }
+        ]
+    },
+    {
         id: "saladbar",
         title: "Salad Bar & Bowls Fraîcheur",
         items: [
@@ -200,6 +218,9 @@ function AllergenesContent() {
             hasInitialScrolled.current = true;
 
             const aliasMap: Record<string, string> = {
+                fetes: "fetes",
+                "menus-fetes": "fetes",
+                menus_fetes: "fetes",
                 bbq: "bbq",
                 mer: "mer",
                 accompagnements: "sauces",

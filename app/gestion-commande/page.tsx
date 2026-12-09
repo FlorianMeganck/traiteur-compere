@@ -565,11 +565,19 @@ function GestionCommandeContent() {
                                     <span className="font-bold text-sm text-neutral-900">{order.total_initial.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</span>
                                 </div>
                                 <div className="bg-neutral-50 p-3 rounded-xl border border-neutral-200/80">
-                                    <span className="text-neutral-500 block">Acompte demandé (30%) :</span>
+                                    <span className="text-neutral-500 block">
+                                        {order.payment_mode === 'total_100'
+                                            ? 'Montant réglé à la commande (100 %) :'
+                                            : 'Acompte demandé (30 %) :'}
+                                    </span>
                                     <span className="font-bold text-sm text-neutral-900">{order.amount_paid_initial.toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</span>
                                 </div>
                                 <div className="bg-[#FAF6EB] p-3 rounded-xl border border-[#D4AF37]/40">
-                                    <span className="text-[#8A6D1F] font-semibold block">Solde restant initial (70%) :</span>
+                                    <span className="text-[#8A6D1F] font-semibold block">
+                                        {order.payment_mode === 'total_100'
+                                            ? 'Solde restant :'
+                                            : 'Solde restant initial (70 %) :'}
+                                    </span>
                                     <span className="font-bold text-sm text-[#927116]">{(order.total_initial - order.amount_paid_initial).toLocaleString('fr-BE', { minimumFractionDigits: 2 })} €</span>
                                 </div>
                             </div>
@@ -770,7 +778,14 @@ function GestionCommandeContent() {
                                             </div>
                                         </div>
 
-                                        {(order.status === 'solde_regle' || order.status === 'fully_paid') ? (
+                                        {(order.status === 'pending_payment' || order.status === 'en_attente') ? (
+                                            <div className="bg-white border border-[#D4AF37]/60 p-4 rounded-2xl text-xs sm:text-sm text-neutral-800 flex items-start gap-2.5 text-left">
+                                                <Clock size={18} className="text-[#927116] shrink-0 mt-0.5" aria-hidden="true" />
+                                                <span>
+                                                    Votre commande est bien enregistrée et est actuellement <strong>en attente de validation de votre acompte de 30 % par notre atelier</strong>. Le règlement du solde sera accessible dès confirmation de ce premier versement.
+                                                </span>
+                                            </div>
+                                        ) : (order.status === 'solde_regle' || order.status === 'fully_paid') ? (
                                             <div className="bg-emerald-50 border border-emerald-300 p-4 rounded-2xl text-xs sm:text-sm text-emerald-900 font-semibold text-center">
                                                 ✓ Le solde de cette commande a déjà été intégralement réglé. Merci pour votre confiance !
                                             </div>
@@ -973,19 +988,30 @@ function GestionCommandeContent() {
                                                         ? Array.isArray(currentVal) && currentVal.includes(option.id)
                                                         : currentVal === option.id;
 
+                                                    const handleSelectOption = () => {
+                                                        if (step.selectionType === 'multiple_2') {
+                                                            const prev = Array.isArray(currentVal) ? currentVal : [];
+                                                            if (prev.includes(option.id)) {
+                                                                setFormuleSelections(s => ({ ...s, [step.id]: prev.filter(x => x !== option.id) }));
+                                                            } else if (prev.length < 2) {
+                                                                setFormuleSelections(s => ({ ...s, [step.id]: [...prev, option.id] }));
+                                                            }
+                                                        } else {
+                                                            setFormuleSelections(s => ({ ...s, [step.id]: option.id }));
+                                                        }
+                                                    };
+
                                                     return (
                                                         <div
                                                             key={option.id}
-                                                            onClick={() => {
-                                                                if (step.selectionType === 'multiple_2') {
-                                                                    const prev = Array.isArray(currentVal) ? currentVal : [];
-                                                                    if (prev.includes(option.id)) {
-                                                                        setFormuleSelections(s => ({ ...s, [step.id]: prev.filter(x => x !== option.id) }));
-                                                                    } else if (prev.length < 2) {
-                                                                        setFormuleSelections(s => ({ ...s, [step.id]: [...prev, option.id] }));
-                                                                    }
-                                                                } else {
-                                                                    setFormuleSelections(s => ({ ...s, [step.id]: option.id }));
+                                                            role="button"
+                                                            tabIndex={0}
+                                                            aria-pressed={isSelected}
+                                                            onClick={handleSelectOption}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                                    e.preventDefault();
+                                                                    handleSelectOption();
                                                                 }
                                                             }}
                                                             className={`cursor-pointer p-3 rounded-xl border transition-all text-left ${isSelected

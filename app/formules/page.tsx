@@ -1251,7 +1251,7 @@ function CollectiviteSection() {
                             </ul>
                         </div>
 
-                        <AllergenLink section="collectivite" />
+                        <AllergenLink section="saladbar" />
 
                         {/* Boutons d'action Devis / Convives */}
                         <div className="flex flex-wrap gap-4 mt-8">

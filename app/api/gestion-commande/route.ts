@@ -21,6 +21,54 @@ const resend = (resendApiKey && resendApiKey.startsWith('re_')) ? new Resend(res
 
 const ADJUSTABLE_ORDER_STATUSES = ['deposit_paid', 'solde_en_attente'] as const;
 
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const RATE_LIMIT_MAX_REQUESTS = 20;
+const ipRequestLog = new Map<string, { count: number; resetAt: number }>();
+
+function getClientIp(req: Request): string {
+    const forwardedFor = req.headers.get('x-forwarded-for');
+    if (forwardedFor) {
+        const firstIp = forwardedFor.split(',')[0]?.trim();
+        if (firstIp) return firstIp;
+    }
+    return req.headers.get('x-real-ip')?.trim() || 'unknown';
+}
+
+function checkRateLimit(req: Request): NextResponse | null {
+    const now = Date.now();
+    if (ipRequestLog.size > 500) {
+        for (const [key, entry] of ipRequestLog.entries()) {
+            if (entry.resetAt <= now) {
+                ipRequestLog.delete(key);
+            }
+        }
+    }
+
+    const ip = getClientIp(req);
+    const current = ipRequestLog.get(ip);
+    if (!current || current.resetAt <= now) {
+        ipRequestLog.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+        return null;
+    }
+
+    if (current.count >= RATE_LIMIT_MAX_REQUESTS) {
+        const retryAfterSeconds = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+        return NextResponse.json(
+            {
+                success: false,
+                error: 'Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer.'
+            },
+            {
+                status: 429,
+                headers: { 'Retry-After': String(retryAfterSeconds) }
+            }
+        );
+    }
+
+    current.count += 1;
+    return null;
+}
+
 export type CanAdjustReason =
     | 'not_deposit_mode'
     | 'pending_payment'
@@ -203,6 +251,9 @@ function recalculateAdditionItemServerSide(
 
 // 1. GET : Récupération sécurisée d'une commande
 export async function GET(req: Request) {
+    const rateLimited = checkRateLimit(req);
+    if (rateLimited) return rateLimited;
+
     try {
         const { searchParams } = new URL(req.url);
         const orderId = searchParams.get('order') || searchParams.get('orderId');
@@ -246,16 +297,18 @@ export async function GET(req: Request) {
 
     } catch (err: unknown) {
         console.error("Erreur GET /api/gestion-commande:", err);
-        const errMsg = err instanceof Error ? err.message : 'Erreur serveur lors de la récupération de la commande';
         return NextResponse.json({
             success: false,
-            error: errMsg
+            error: 'Erreur serveur lors de la récupération de la commande.'
         }, { status: 500 });
     }
 }
 
 // 2. POST : Enregistrement d'un avenant / ajouts et recalcul serveur du solde
 export async function POST(req: Request) {
+    const rateLimited = checkRateLimit(req);
+    if (rateLimited) return rateLimited;
+
     try {
         const body = await req.json();
         const { orderId, email, additionalItems } = body;
@@ -533,10 +586,9 @@ export async function POST(req: Request) {
 
     } catch (err: unknown) {
         console.error("Erreur POST /api/gestion-commande:", err);
-        const errMsg = err instanceof Error ? err.message : 'Erreur lors de la validation des ajustements';
         return NextResponse.json({
             success: false,
-            error: errMsg
+            error: 'Erreur serveur lors de l\'enregistrement des ajustements.'
         }, { status: 500 });
     }
 }
