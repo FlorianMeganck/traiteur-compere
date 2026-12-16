@@ -381,7 +381,7 @@ export async function POST(req: Request) {
         // Préparation des informations bancaires et du QR Code SEPA EPC actualisé
         const IBAN = "BE22 0689 4683 8447";
         const BIC = "GKCCBEBB";
-        const BENEFICIAIRE = "Maison Compere";
+        const BENEFICIAIRE = "MAISON COMPERE";
         const fullNameUpper = `${existingOrder.nom.toUpperCase()} ${existingOrder.prenom.toUpperCase()}`
             .replace(/[\r\n]+/g, ' ')
             .trim();

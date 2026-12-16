@@ -442,7 +442,7 @@ export async function POST(req: Request) {
         // Informations bancaires officielles
         const IBAN = "BE22 0689 4683 8447";
         const BIC = "GKCCBEBB";
-        const BENEFICIAIRE = "Maison Compere";
+        const BENEFICIAIRE = "MAISON COMPERE";
         const cleanNom = cleanNomInput.replace(/[\r\n]+/g, ' ').toUpperCase();
         const cleanPrenom = cleanPrenomInput.replace(/[\r\n]+/g, ' ').toUpperCase();
 
