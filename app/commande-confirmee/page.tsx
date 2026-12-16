@@ -263,7 +263,7 @@ function CommandeConfirmeeContent() {
     const IBAN = IBAN_RAW.replace(/(\w{4})/g, "$1 ").trim();
     const IBAN_CLEAN = IBAN_RAW.replace(/\s+/g, "");
     const BIC = process.env.NEXT_PUBLIC_TRAITEUR_BIC || "GKCCBEBB";
-    const BENEFICIAIRE = process.env.NEXT_PUBLIC_TRAITEUR_BENEFICIAIRE || "JEAN COMPERE";
+    const BENEFICIAIRE = process.env.NEXT_PUBLIC_TRAITEUR_BENEFICIAIRE || "Maison Compere";
     const isNoel = orderId.startsWith("NOEL-");
     const fullNameUpper = `${nom.toUpperCase()} ${prenom.toUpperCase()}`.trim();
 

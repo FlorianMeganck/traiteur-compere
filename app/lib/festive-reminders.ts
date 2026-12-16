@@ -3,7 +3,7 @@ import { escapeHtml } from './escape-html';
 
 export const IBAN = "BE22 0689 4683 8447";
 export const BIC = "GKCCBEBB";
-export const BENEFICIAIRE = "JEAN COMPERE";
+export const BENEFICIAIRE = "Maison Compere";
 export const LIEU_RETRAIT = "Rue Potay 3, 4470 Saint-Georges-sur-Meuse";
 export const GOOGLE_MAPS_URL = "https://maps.google.com/?q=Traiteur+Compere,+Rue+Potay+3,+4470+Saint-Georges-sur-Meuse,+Belgique";
 export const ATELIER_TEL = "+32 468 38 50 82";
