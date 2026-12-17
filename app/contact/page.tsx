@@ -490,53 +490,113 @@ const cleanPhoneInput = (phone: string): { cleaned: string; isBelgianIntl: boole
     return { cleaned, isBelgianIntl };
 };
 
-const formatPhoneValue = (raw: string): string => {
-    const trimmed = String(raw || '').trim();
-    if (!trimmed) return '';
+const formatDigitGroups = (digits: string, groups: number[]): string => {
+    const parts: string[] = [];
+    let idx = 0;
+    for (const size of groups) {
+        if (idx >= digits.length) break;
+        parts.push(digits.slice(idx, idx + size));
+        idx += size;
+    }
+    while (idx < digits.length) {
+        parts.push(digits.slice(idx, idx + 2));
+        idx += 2;
+    }
+    return parts.join(' ');
+};
 
-    const compact = trimmed.replace(/[\s.\-/()]/g, '');
-    if (!compact) return '';
+const getIntlCountryCodeLength = (digits: string): number => {
+    if (!digits) return 0;
+    if (/^[17]/.test(digits)) return 1;
+    if (/^(2[07]|3[0123469]|4[013456789]|5[1-8]|6[0-6]|8[1246]|9[0-58])/.test(digits)) return 2;
+    return 3;
+};
 
-    // Ne pas masquer/altérer une saisie contenant des caractères non téléphoniques
-    if (!/^\+?\d+$/.test(compact)) {
-        return raw;
+const formatPhoneInput = (rawValue: string): string => {
+    const raw = String(rawValue || '');
+    const hasLeadingPlus = raw.replace(/^[\s.\-/()]+/, '').startsWith('+');
+    const digitsOnly = raw.replace(/\D/g, '');
+    let s = hasLeadingPlus ? `+${digitsOnly}` : digitsOnly;
+
+    if (!s) return '';
+
+    // Conversion automatique 0032 -> +32, puis suppression du 0 superflu après +32 (+320 -> +32)
+    if (s.startsWith('0032')) {
+        s = '+32' + s.slice(4);
+    }
+    if (s.startsWith('+320')) {
+        s = '+32' + s.slice(4).replace(/^0+/, '');
     }
 
-    // Préserver la saisie manuelle du préfixe international en cours (+, +3, +32, +320, 00, 003, 0032, 00320)
-    if (/^(\+|\+3|\+32|\+320|00|003|0032|00320)$/.test(compact)) {
-        return compact;
+    // Saisie intermédiaire de préfixes incomplets
+    if (s === '+' || s === '+3' || s === '+32' || s === '0' || s === '04' || s === '00') {
+        return s;
     }
 
-    const { cleaned, isBelgianIntl } = cleanPhoneInput(compact);
-
-    // Conserver tel quel un numéro international hors Belgique (+ ou 00)
-    if (!isBelgianIntl && (cleaned.startsWith('+') || cleaned.startsWith('00'))) {
-        return cleaned;
-    }
-
-    // Conserver tel quel un préfixe invalide (00... ou ne commençant pas par 0) pour rejet explicite à la validation
-    if (!cleaned.startsWith('0') || cleaned.startsWith('00')) {
-        return cleaned;
-    }
-
-    if (/^04[5-9]/.test(cleaned)) {
-        if (cleaned.length > 4) {
-            return (cleaned.slice(0, 4) + ' ' + (cleaned.slice(4).match(/.{1,2}/g)?.join(' ') || '')).trim();
+    // Belge international (^+32)
+    if (s.startsWith('+32')) {
+        const rest = s.slice(3);
+        if (rest === '4') {
+            return '+32 4';
         }
-        return cleaned;
+        if (/^4[5-9]/.test(rest)) {
+            return '+32 ' + formatDigitGroups(rest.slice(0, 9), [3, 2, 2, 2]);
+        }
+        if (/^([239]|4[0-4])/.test(rest)) {
+            return '+32 ' + formatDigitGroups(rest.slice(0, 8), [1, 3, 2, 2]);
+        }
+        return '+32 ' + formatDigitGroups(rest.slice(0, 8), [2, 2, 2, 2]);
     }
 
-    if (cleaned.length > 2) {
-        return (
-            cleaned.slice(0, 2) +
-            ' ' + cleaned.slice(2, 5) +
-            (cleaned.length > 5 ? ' ' + cleaned.slice(5, 7) : '') +
-            (cleaned.length > 7 ? ' ' + cleaned.slice(7, 9) : '') +
-            (cleaned.length > 9 ? ' ' + cleaned.slice(9) : '')
-        ).trim();
+    // Autre numéro international (^+ hors +32) : coupe à 15 chiffres max (norme E.164)
+    if (s.startsWith('+')) {
+        const digits = s.slice(1).slice(0, 15);
+        if (digits.startsWith('0')) {
+            return '+' + digits;
+        }
+        const ccLen = getIntlCountryCodeLength(digits);
+        if (digits.length <= ccLen) {
+            return '+' + digits;
+        }
+        const cc = digits.slice(0, ccLen);
+        const rest = digits.slice(ccLen);
+        const groups = cc === '1' ? [3, 3, 4, 4] : [3, 2, 2, 2, 2, 2];
+        return `+${cc} ${formatDigitGroups(rest, groups)}`;
     }
 
-    return cleaned;
+    // Autre numéro international (^00 hors 0032) : coupe à 15 chiffres max (norme E.164) après 00
+    if (s.startsWith('00')) {
+        const digits = s.slice(2).slice(0, 15);
+        if (digits.startsWith('0')) {
+            return '00' + digits;
+        }
+        const ccLen = getIntlCountryCodeLength(digits);
+        if (digits.length <= ccLen) {
+            return '00' + digits;
+        }
+        const cc = digits.slice(0, ccLen);
+        const rest = digits.slice(ccLen);
+        const groups = cc === '1' ? [3, 3, 4, 4] : [3, 2, 2, 2, 2, 2];
+        return `00${cc} ${formatDigitGroups(rest, groups)}`;
+    }
+
+    // GSM belge national (^04[5-9]) : coupe à 10 chiffres max -> XXXX XX XX XX
+    if (/^04[5-9]/.test(s)) {
+        return formatDigitGroups(s.slice(0, 10), [4, 2, 2, 2]);
+    }
+
+    // Fixe belge zone courte (^0[239] ou ^04[0-4]) : coupe à 9 chiffres max -> XX XXX XX XX
+    if (/^(0[239]|04[0-4])/.test(s)) {
+        return formatDigitGroups(s.slice(0, 9), [2, 3, 2, 2]);
+    }
+
+    // Autre fixe belge (^0[15678]) : coupe à 9 chiffres max -> XXX XX XX XX
+    if (/^0[15678]/.test(s)) {
+        return formatDigitGroups(s.slice(0, 9), [3, 2, 2, 2]);
+    }
+
+    // Autre saisie sans préfixe 0/+ reconnu (sera rejetée à la validation stricte)
+    return s.slice(0, 15);
 };
 
 const isValidPhone = (phone: string): boolean => {
@@ -1335,7 +1395,7 @@ function ContactForm() {
 
         // Normalisation + Formatage téléphone (compatible Autofill iOS/Android +32 / 0032)
         if (name === "Tel") {
-            const formatted = formatPhoneValue(value);
+            const formatted = formatPhoneInput(value);
             setFormData(prev => ({ ...prev, [name]: formatted }));
             if (errors.Tel) {
                 setErrors(prev => {
@@ -1529,8 +1589,10 @@ function ContactForm() {
         isSubmittingRef.current = true;
         setSubmitError(null);
 
-        // Normaliser silencieusement le téléphone au cas où l'Autofill navigateur a contourné onChange
-        const normalizedPhoneFormatted = formatPhoneValue(formData.Tel);
+        // Normaliser silencieusement le téléphone uniquement s'il est déjà valide (ex: Autofill +32486755544 ayant contourné onChange)
+        const normalizedPhoneFormatted = isValidPhone(formData.Tel)
+            ? formatPhoneInput(formData.Tel)
+            : formData.Tel;
         if (normalizedPhoneFormatted && normalizedPhoneFormatted !== formData.Tel) {
             setFormData(prev => ({ ...prev, Tel: normalizedPhoneFormatted }));
         }
@@ -4048,7 +4110,18 @@ function ContactForm() {
                         inputMode="tel"
                         required
                         value={formData.Tel}
-                        onChange={handleChange}
+                        onChange={(e) => {
+                            const formatted = formatPhoneInput(e.target.value);
+                            setFormData(prev => ({ ...prev, Tel: formatted }));
+                            if (errors.Tel) {
+                                setErrors(prev => {
+                                    const next = { ...prev };
+                                    delete next.Tel;
+                                    return next;
+                                });
+                            }
+                            if (submitError) setSubmitError(null);
+                        }}
                         placeholder="0475 12 34 56"
                         className={getInputStyle("Tel")}
                     />
