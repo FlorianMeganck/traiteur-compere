@@ -75,7 +75,64 @@ export async function POST(req: Request) {
             return false;
         };
 
-        const { cleaned: normalizedTel } = cleanServerPhone(Tel);
+        const formatDigitGroups = (digits: string, groups: number[]): string => {
+            const parts: string[] = [];
+            let idx = 0;
+            for (const size of groups) {
+                if (idx >= digits.length) break;
+                parts.push(digits.slice(idx, idx + size));
+                idx += size;
+            }
+            while (idx < digits.length) {
+                parts.push(digits.slice(idx, idx + 2));
+                idx += 2;
+            }
+            return parts.join(' ');
+        };
+
+        const getIntlCountryCodeLength = (digits: string): number => {
+            if (!digits) return 0;
+            if (/^[17]/.test(digits)) return 1;
+            if (/^(2[07]|3[0123469]|4[013456789]|5[1-8]|6[0-6]|8[1246]|9[0-58])/.test(digits)) return 2;
+            return 3;
+        };
+
+        const formatServerPhone = (rawTel: unknown): string => {
+            const { cleaned, isBelgianIntl } = cleanServerPhone(rawTel);
+            if (!cleaned) return '';
+
+            // GSM belge (^04[5-9]\d{7}$) : XXXX XX XX XX
+            if (/^04[5-9]\d{7}$/.test(cleaned)) {
+                return formatDigitGroups(cleaned, [4, 2, 2, 2]);
+            }
+
+            // Fixe belge zone courte (^(0[239]|04[0-4])\d{6,7}$, 9 chiffres) : XX XXX XX XX
+            if (/^(0[239]|04[0-4])\d{6,7}$/.test(cleaned) && cleaned.length === 9) {
+                return formatDigitGroups(cleaned, [2, 3, 2, 2]);
+            }
+
+            // Autre fixe belge (^0[15678]\d{7}$, 9 chiffres) : XXX XX XX XX
+            if (/^0[15678]\d{7}$/.test(cleaned)) {
+                return formatDigitGroups(cleaned, [3, 2, 2, 2]);
+            }
+
+            // Numéro international hors Belgique : format espacé lisible avec indicatif (+ + code pays)
+            if (!isBelgianIntl && (cleaned.startsWith('+') || cleaned.startsWith('00'))) {
+                const digits = cleaned.startsWith('+') ? cleaned.slice(1) : cleaned.slice(2);
+                const ccLen = getIntlCountryCodeLength(digits);
+                if (digits.length <= ccLen) {
+                    return `+${digits}`;
+                }
+                const cc = digits.slice(0, ccLen);
+                const rest = digits.slice(ccLen);
+                const groups = cc === '1' ? [3, 3, 4, 4] : [3, 2, 2, 2, 2, 2];
+                return `+${cc} ${formatDigitGroups(rest, groups)}`;
+            }
+
+            return cleaned;
+        };
+
+        const normalizedTel = formatServerPhone(Tel);
 
         if (!cleanNomInput || !cleanPrenomInput || !cleanMailInput || !cleanTelInput) {
             return NextResponse.json({ success: false, error: 'Champs obligatoires manquants (Nom, Prénom, Email, Téléphone)' }, { status: 400 });

@@ -599,6 +599,41 @@ const formatPhoneInput = (rawValue: string): string => {
     return s.slice(0, 15);
 };
 
+const formatPhoneForStorage = (phone: string): string => {
+    const { cleaned, isBelgianIntl } = cleanPhoneInput(phone);
+    if (!cleaned) return '';
+
+    // GSM belge (^04[5-9]\d{7}$) : XXXX XX XX XX
+    if (/^04[5-9]\d{7}$/.test(cleaned)) {
+        return formatDigitGroups(cleaned, [4, 2, 2, 2]);
+    }
+
+    // Fixe belge zone courte (^(0[239]|04[0-4])\d{6,7}$, 9 chiffres) : XX XXX XX XX
+    if (/^(0[239]|04[0-4])\d{6,7}$/.test(cleaned) && cleaned.length === 9) {
+        return formatDigitGroups(cleaned, [2, 3, 2, 2]);
+    }
+
+    // Autre fixe belge (^0[15678]\d{7}$, 9 chiffres) : XXX XX XX XX
+    if (/^0[15678]\d{7}$/.test(cleaned)) {
+        return formatDigitGroups(cleaned, [3, 2, 2, 2]);
+    }
+
+    // Numéro international hors Belgique : format espacé lisible avec indicatif (+ + code pays)
+    if (!isBelgianIntl && (cleaned.startsWith('+') || cleaned.startsWith('00'))) {
+        const digits = cleaned.startsWith('+') ? cleaned.slice(1) : cleaned.slice(2);
+        const ccLen = getIntlCountryCodeLength(digits);
+        if (digits.length <= ccLen) {
+            return `+${digits}`;
+        }
+        const cc = digits.slice(0, ccLen);
+        const rest = digits.slice(ccLen);
+        const groups = cc === '1' ? [3, 3, 4, 4] : [3, 2, 2, 2, 2, 2];
+        return `+${cc} ${formatDigitGroups(rest, groups)}`;
+    }
+
+    return cleaned;
+};
+
 const isValidPhone = (phone: string): boolean => {
     const { cleaned, isBelgianIntl } = cleanPhoneInput(phone);
     if (!cleaned) return false;
@@ -1722,7 +1757,7 @@ function ContactForm() {
             // COORDONNÉES
             "👤 Nom complet": `${formData.Nom} ${formData.Prenom}`,
             "✉️ Email": formData.Mail,
-            "📞 Téléphone": formData.Tel,
+            "📞 Téléphone": formatPhoneForStorage(normalizedPhoneFormatted || formData.Tel),
             "🏢 Société": formData.Societe === "Oui" ? formData.Nom_Societe : "Non",
 
             // COMPOSITION (Conditionnelle)
@@ -1911,7 +1946,7 @@ function ContactForm() {
                     Nom: formData.Nom,
                     Prenom: formData.Prenom,
                     Mail: formData.Mail,
-                    Tel: normalizedPhoneFormatted || formData.Tel,
+                    Tel: formatPhoneForStorage(normalizedPhoneFormatted || formData.Tel),
                     Societe: formData.Societe,
                     Nom_Societe: formData.Nom_Societe,
                     Date: isMenusFetes ? (dateEvenementFormatted || new Date().toLocaleDateString('fr-BE')) : new Date().toLocaleDateString('fr-BE'),
