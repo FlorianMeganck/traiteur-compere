@@ -31,30 +31,62 @@ export async function POST(req: Request) {
             validationMode
         } = data;
 
-        // 1. Validation de base des champs obligatoires (trim + normalisation téléphone +32/0032)
+        // 1. Validation de base des champs obligatoires (trim + normalisation et validation stricte téléphone)
         const cleanNomInput = String(Nom || '').trim();
         const cleanPrenomInput = String(Prenom || '').trim();
         const cleanMailInput = String(Mail || '').trim();
-        const normalizeServerPhone = (rawTel: unknown): string => {
-            const compact = String(rawTel || '').trim().replace(/[\s().\-/]/g, '');
-            if (!compact) return '';
-            if (/^\+320/.test(compact)) return '0' + compact.slice(4).replace(/\D/g, '');
-            if (/^\+32/.test(compact)) return '0' + compact.slice(3).replace(/\D/g, '');
-            if (/^00320/.test(compact)) return '0' + compact.slice(5).replace(/\D/g, '');
-            if (/^0032/.test(compact)) return '0' + compact.slice(4).replace(/\D/g, '');
-            const digitsOnly = compact.replace(/\D/g, '');
-            if (/^320\d+$/.test(digitsOnly) && digitsOnly.length >= 11) return '0' + digitsOnly.slice(3);
-            if (/^32[1-9]\d+$/.test(digitsOnly) && digitsOnly.length >= 10) return '0' + digitsOnly.slice(2);
-            return String(rawTel || '').trim();
-        };
-        const normalizedTel = normalizeServerPhone(Tel);
+        const cleanTelInput = String(Tel || '').trim();
 
-        if (!cleanNomInput || !cleanPrenomInput || !cleanMailInput || !normalizedTel) {
+        const PHONE_VALIDATION_ERROR =
+            'Numéro de téléphone incomplet ou invalide (10 chiffres pour un GSM belge, ex. 0470 12 34 56)';
+
+        const cleanServerPhone = (rawTel: unknown): { cleaned: string; isBelgianIntl: boolean } => {
+            const compact = String(rawTel || '').trim().replace(/[\s.\-/()]/g, '');
+            if (!compact) return { cleaned: '', isBelgianIntl: false };
+
+            const isBelgianIntl = /^(?:\+32|0032)/.test(compact);
+            const cleaned = isBelgianIntl
+                ? compact.replace(/^(?:\+32|0032)0?/, '0')
+                : compact;
+
+            return { cleaned, isBelgianIntl };
+        };
+
+        const isValidServerPhone = (rawTel: unknown): boolean => {
+            const { cleaned, isBelgianIntl } = cleanServerPhone(rawTel);
+            if (!cleaned) return false;
+
+            // 1. GSM belge (^04[5-9]) : exige exactement 10 chiffres (ne jamais retomber sur les fixes)
+            if (/^04[5-9]/.test(cleaned)) {
+                return /^04[5-9]\d{7}$/.test(cleaned);
+            }
+
+            // 2. Fixe belge : exige exactement 9 chiffres en excluant les préfixes GSM
+            if (cleaned.startsWith('0') && !cleaned.startsWith('00')) {
+                return /^0(?!4[5-9])[1-9]\d{7}$/.test(cleaned);
+            }
+
+            // 3. Autre numéro international (+ ou 00 hors Belgique) : 10 à 15 chiffres après + ou 00
+            if (!isBelgianIntl && (cleaned.startsWith('+') || cleaned.startsWith('00'))) {
+                return /^(?:\+|00)[1-9]\d{9,14}$/.test(cleaned);
+            }
+
+            // 4. Tout autre format retourne false
+            return false;
+        };
+
+        const { cleaned: normalizedTel } = cleanServerPhone(Tel);
+
+        if (!cleanNomInput || !cleanPrenomInput || !cleanMailInput || !cleanTelInput) {
             return NextResponse.json({ success: false, error: 'Champs obligatoires manquants (Nom, Prénom, Email, Téléphone)' }, { status: 400 });
         }
 
         if (!isValidEmailAddress(cleanMailInput)) {
             return NextResponse.json({ success: false, error: 'Format d\'adresse email invalide.' }, { status: 400 });
+        }
+
+        if (!isValidServerPhone(Tel)) {
+            return NextResponse.json({ success: false, error: PHONE_VALIDATION_ERROR }, { status: 400 });
         }
 
         if (!cartItems || !Array.isArray(cartItems) || cartItems.length === 0) {
