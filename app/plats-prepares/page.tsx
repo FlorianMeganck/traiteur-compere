@@ -421,7 +421,7 @@ export default function PlatsPrepares() {
                                 </h3>
 
                                 <p className="text-neutral-600 text-sm sm:text-base md:text-lg font-light leading-relaxed max-w-2xl mx-auto">
-                                    Toute la brigade de notre atelier de Saint-Georges-sur-Meuse se consacre désormais à la préparation artisanale de vos <strong>Menus de Noël et de Nouvel An 2026</strong>. Retrouvez nos 3 formules 4 services et notre carte festive à emporter !
+                                    Noël affiche complet — toute la brigade de notre atelier de Saint-Georges-sur-Meuse se consacre désormais à la préparation artisanale de vos <strong>Menus du Nouvel An et de la Saint-Sylvestre 2026</strong>. Retrouvez nos 3 formules 4 services et notre carte festive à emporter !
                                 </p>
 
                                 <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">

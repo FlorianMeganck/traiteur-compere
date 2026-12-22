@@ -865,6 +865,35 @@ export const FESTIVE_CALENDAR_DAYS: FestiveCalendarDay[] = [
     { dateValue: "2027-01-05", dayFormatted: "Mardi 5 Janvier 2027", shortLabel: "5 Janvier", isQuickButton: false }
 ];
 
+/**
+ * Dates des Menus de Fêtes fermées (Noël complet — du 24 au 29 décembre 2026 inclus).
+ * Les commandes déjà enregistrées pour ces dates restent intactes.
+ */
+export const FESTIVE_CLOSED_DATES: string[] = [
+    '2026-12-24',
+    '2026-12-25',
+    '2026-12-26',
+    '2026-12-27',
+    '2026-12-28',
+    '2026-12-29'
+];
+
+export const FESTIVE_CLOSED_DATES_ERROR_MESSAGE =
+    'Les commandes pour Noël (24 au 29 décembre) affichent complet. Merci de sélectionner une date pour le Nouvel An.';
+
+/**
+ * Vérifie si une date de repas Fêtes fait partie des dates fermées (complet).
+ * Accepte une valeur ISO ("2026-12-24"), un libellé complet ("Jeudi 24 Décembre 2026") ou court ("24 Décembre").
+ */
+export function isFestiveDateClosed(dateValue: unknown): boolean {
+    if (typeof dateValue !== 'string') return false;
+    const trimmed = dateValue.trim();
+    if (!trimmed) return false;
+    const matchedDay = findFestiveCalendarDay(trimmed);
+    const isoDate = matchedDay ? matchedDay.dateValue : trimmed;
+    return FESTIVE_CLOSED_DATES.includes(isoDate);
+}
+
 export interface FestivePickupSlot {
     id: 'veille' | 'jour_meme';
     label: string;

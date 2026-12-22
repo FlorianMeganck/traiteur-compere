@@ -40,7 +40,7 @@ const REASSURANCE_CARDS = [
     {
         icon: Calendar,
         title: "Retrait & Livraison (J-4)",
-        description: "Retrait à l'atelier les 24, 25, 31 déc. & 1er janv., ou livraison sur demande en Hesbaye & Liège.",
+        description: "Noël affiche complet (24 au 29 déc.). Retrait à l'atelier pour le Nouvel An (31 déc. & 1er janv.) ou livraison sur demande en Hesbaye & Liège.",
     },
 ];
 
@@ -424,11 +424,11 @@ export default function MenusFetesClient() {
 
                         <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif text-black tracking-tight font-bold leading-tight">
                             Menus de Fêtes 2026 :{" "}
-                            <span className="block sm:inline">Noël &amp; Réveillon du Nouvel An</span>
+                            <span className="block sm:inline">Nouvel An &amp; Saint-Sylvestre</span>
                         </h1>
 
                         <p className="font-serif text-neutral-700 text-sm sm:text-base md:text-lg max-w-3xl mx-auto leading-snug sm:leading-relaxed">
-                            Préparés à la commande dans notre atelier de Saint-Georges-sur-Meuse, nos menus réunissent produits frais en circuit court, viandes de la Boucherie Otte et bûchettes artisanales de la pâtisserie La Pavée — prêts à réchauffer et à dresser simplement.
+                            Noël affiche complet — merci pour votre confiance ! Les réservations pour le Nouvel An sont ouvertes : préparés à la commande dans notre atelier de Saint-Georges-sur-Meuse, nos menus réunissent produits frais en circuit court, viandes de la Boucherie Otte et bûchettes artisanales de la pâtisserie La Pavée — prêts à réchauffer et à dresser simplement.
                         </p>
 
                         {/* Double CTA d'orientation responsive */}
@@ -1140,7 +1140,7 @@ export default function MenusFetesClient() {
                             Votre traiteur de fêtes à Saint-Georges-sur-Meuse, en Hesbaye et région liégeoise
                         </h2>
                         <p className="text-sm sm:text-base text-neutral-700 leading-relaxed">
-                            Installé Rue Potay 3 à <strong className="font-semibold text-neutral-900">Saint-Georges-sur-Meuse</strong> (à deux minutes de la sortie E42), notre atelier prépare vos repas de Noël et du Nouvel An pour un retrait rapide sur créneau horaire ou une livraison sur demande. Nous servons chaque fin d&apos;année les tables familiales de Hesbaye, de la vallée mosane et de l&apos;agglomération liégeoise, notamment à{" "}
+                            Installé Rue Potay 3 à <strong className="font-semibold text-neutral-900">Saint-Georges-sur-Meuse</strong> (à deux minutes de la sortie E42), notre atelier affiche complet pour Noël et prépare désormais vos repas du Nouvel An et de la Saint-Sylvestre pour un retrait rapide sur créneau horaire ou une livraison sur demande. Nous servons chaque fin d&apos;année les tables familiales de Hesbaye, de la vallée mosane et de l&apos;agglomération liégeoise, notamment à{" "}
                             <span className="text-neutral-900 font-medium">
                                 Verlaine, Amay, Villers-le-Bouillet, Engis, Donceel, Fexhe-le-Haut-Clocher, Waremme, Ans, Awans, Flémalle, Grâce-Hollogne, Huy et Liège
                             </span>.

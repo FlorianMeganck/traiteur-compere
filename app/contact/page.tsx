@@ -8,7 +8,9 @@ import { Check, ShoppingCart, Clock, Calendar, Phone, ChevronDown, ChevronRight 
 import ReCAPTCHA from "react-google-recaptcha";
 import {
     FESTIVE_CALENDAR_DAYS,
+    FESTIVE_CLOSED_DATES_ERROR_MESSAGE,
     getFestivePickupOptions,
+    isFestiveDateClosed,
     isFestiveDateJ4Locked,
     isDepositAllowed,
     calculateFestiveOrderPricing,
@@ -869,9 +871,27 @@ function ContactForm() {
         }
     }, [depositAvailable, validationMode]);
 
-    // Vérification dynamique du verrou J-4 pour la date choisie
+    // Vérification dynamique des dates fermées (24 au 29 décembre) et du verrou J-4 pour la date choisie
     useEffect(() => {
-        if (isMenusFetes && formData.Date_Fete && isFestiveDateJ4Locked(formData.Date_Fete)) {
+        if (!isMenusFetes) return;
+        const storedDate = formData.Date_Fete || formData.Date;
+        if (!storedDate) return;
+
+        if (isFestiveDateClosed(storedDate)) {
+            setFormData(prev => ({
+                ...prev,
+                Date_Fete: "",
+                Date: "",
+                Creneau_Retrait: ""
+            }));
+            setErrors(prev => ({
+                ...prev,
+                Date_Fete: FESTIVE_CLOSED_DATES_ERROR_MESSAGE
+            }));
+            return;
+        }
+
+        if (formData.Date_Fete && isFestiveDateJ4Locked(formData.Date_Fete)) {
             setFormData(prev => ({
                 ...prev,
                 Date_Fete: "",
@@ -879,7 +899,7 @@ function ContactForm() {
                 Creneau_Retrait: ""
             }));
         }
-    }, [isMenusFetes, formData.Date_Fete]);
+    }, [isMenusFetes, formData.Date_Fete, formData.Date]);
 
     // Onglet actif du calendrier interactif festif (Décembre 2026 vs Janvier 2027)
     const [calendarMonth, setCalendarMonth] = useState<'decembre' | 'janvier'>('decembre');
@@ -895,6 +915,7 @@ function ContactForm() {
     const handleSelectFestiveDate = (dateVal: string) => {
         const dayObj = FESTIVE_CALENDAR_DAYS.find(d => d.dateValue === dateVal);
         if (!dayObj) return;
+        if (isFestiveDateClosed(dateVal)) return;
         if (isFestiveDateJ4Locked(dateVal)) return;
 
         if (dateVal.startsWith("2027-01")) {
@@ -1526,6 +1547,8 @@ function ContactForm() {
         if (isMenusFetes) {
             if (!formData.Date_Fete && !formData.Date) {
                 newErrors.Date_Fete = "Veuillez sélectionner la date de votre repas de fête";
+            } else if (isFestiveDateClosed(formData.Date_Fete || formData.Date)) {
+                newErrors.Date_Fete = FESTIVE_CLOSED_DATES_ERROR_MESSAGE;
             } else if (isFestiveDateJ4Locked(formData.Date_Fete)) {
                 newErrors.Date_Fete = "Cette date n'est plus disponible (commande au plus tard 4 jours avant le retrait J-4)";
             }
@@ -4221,7 +4244,7 @@ function ContactForm() {
                             {isMenusFetes ? "Menus de Fêtes 2026" : (isPlatPrepare ? "Finaliser votre Commande" : "Contactez-nous")}
                         </h1>
                         <p className="text-gray-500 font-light text-lg">
-                            {isMenusFetes ? "Réveillon de Noël & Nouvel An — Réservation de votre repas" : (isPlatPrepare ? "Renseignez vos coordonnées pour valider votre commande." : "Parlons de votre prochain événement.")}
+                            {isMenusFetes ? "Noël complet — Réservation de votre repas du Nouvel An & Saint-Sylvestre" : (isPlatPrepare ? "Renseignez vos coordonnées pour valider votre commande." : "Parlons de votre prochain événement.")}
                         </p>
 
                         {/* Coordonnées directes */}
@@ -4289,35 +4312,44 @@ function ContactForm() {
                                                 Date de votre repas de fête <span className="text-red-500">*</span>
                                             </h3>
                                             <p className="text-xs md:text-sm text-neutral-500 font-light mt-0.5">
-                                                Menus disponibles du 20 décembre au 5 janvier inclus. Commandes acceptées au plus tard 4 jours avant la date de retrait (J-4).
+                                                Noël (24 au 29 décembre) affiche complet. Réservations ouvertes pour le Nouvel An (jusqu&apos;au 5 janvier inclus), au plus tard 4 jours avant la date de retrait (J-4).
                                             </p>
                                         </div>
                                     </div>
 
                                     {errors.Date_Fete && (
-                                        <div id="festive-date-error" role="alert" className="bg-red-50 text-red-600 text-xs md:text-sm p-3.5 rounded-xl border border-red-200 flex items-center gap-2 scroll-mt-40">
+                                        <div id="festive-date-error" role="alert" className="bg-red-50 text-red-700 text-xs md:text-sm p-3.5 rounded-xl border border-red-300 font-medium flex items-center gap-2 scroll-mt-40">
                                             <span>⚠️</span> {errors.Date_Fete}
                                         </div>
                                     )}
 
+                                    <div role="note" className="bg-red-50 text-red-700 text-xs md:text-sm p-3.5 rounded-xl border border-red-300 flex items-center gap-2">
+                                        <span className="font-bold">24 au 29 décembre : Complet.</span>
+                                        <span>Merci de choisir une date disponible pour le Nouvel An.</span>
+                                    </div>
+
                                     {/* 1.1 Les 4 boutons d'accès rapide */}
                                     <div className="space-y-2">
                                         <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">
-                                            Dates principales des réveillons (accès rapide) :
+                                            Dates principales (accès rapide — Noël complet) :
                                         </label>
                                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                             {FESTIVE_CALENDAR_DAYS.filter(d => d.isQuickButton).map((day) => {
-                                                const isLocked = isFestiveDateJ4Locked(day.dateValue);
-                                                const isSelected = formData.Date_Fete === day.dateValue;
+                                                const isClosed = isFestiveDateClosed(day.dateValue);
+                                                const isLocked = !isClosed && isFestiveDateJ4Locked(day.dateValue);
+                                                const isDisabled = isClosed || isLocked;
+                                                const isSelected = !isDisabled && formData.Date_Fete === day.dateValue;
 
                                                 return (
                                                     <button
                                                         key={day.dateValue}
                                                         type="button"
-                                                        disabled={isLocked}
+                                                        disabled={isDisabled}
                                                         onClick={() => handleSelectFestiveDate(day.dateValue)}
                                                         className={`p-4 rounded-2xl border text-center transition-all relative flex flex-col items-center justify-center gap-1 ${
-                                                            isLocked
+                                                            isClosed
+                                                                ? "border-red-300 bg-red-50 text-red-700 cursor-not-allowed"
+                                                                : isLocked
                                                                 ? "border-neutral-200 bg-neutral-100 text-neutral-400 opacity-50 cursor-not-allowed"
                                                                 : isSelected
                                                                 ? "border-[#D4AF37] bg-white ring-2 ring-[#D4AF37]/50 shadow-md text-black"
@@ -4327,13 +4359,16 @@ function ContactForm() {
                                                         <span className="text-base font-bold font-serif">
                                                             {day.quickButtonLabel}
                                                         </span>
-                                                        <span className="text-[11px] text-[#927116] font-semibold">
+                                                        <span className={`text-[11px] font-semibold ${isClosed ? "text-red-600" : "text-[#927116]"}`}>
                                                             {day.dayFormatted.split(' ')[0]}
                                                         </span>
                                                         {isSelected && (
                                                             <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-[#D4AF37] text-black flex items-center justify-center text-xs font-bold">
                                                                 ✓
                                                             </span>
+                                                        )}
+                                                        {isClosed && (
+                                                            <span className="text-[10px] text-red-700 font-bold uppercase tracking-wide">Complet</span>
                                                         )}
                                                         {isLocked && (
                                                             <span className="text-[9px] text-red-500 font-medium">Délai J-4 expiré</span>
@@ -4348,7 +4383,7 @@ function ContactForm() {
                                     <div className="space-y-3 pt-3">
                                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                                             <label className="text-xs uppercase tracking-wider font-bold text-neutral-700 block">
-                                                Calendrier interactif des réveillons (20 déc. au 5 janv.) :
+                                                Calendrier interactif — Focus Nouvel An (20 déc. au 5 janv.) :
                                             </label>
                                             <span className="text-[11px] text-[#927116] font-serif italic">
                                                 Cliquez sur le jour souhaité
@@ -4407,8 +4442,10 @@ function ContactForm() {
                                                         {Array.from({ length: 31 }, (_, i) => i + 1).map((dayNum) => {
                                                             const dateStr = `2026-12-${String(dayNum).padStart(2, '0')}`;
                                                             const isFestive = dayNum >= 20 && dayNum <= 31;
-                                                            const isLocked = isFestive && isFestiveDateJ4Locked(dateStr);
-                                                            const isSelected = formData.Date_Fete === dateStr;
+                                                            const isClosed = isFestive && isFestiveDateClosed(dateStr);
+                                                            const isLocked = isFestive && !isClosed && isFestiveDateJ4Locked(dateStr);
+                                                            const isDisabled = isClosed || isLocked;
+                                                            const isSelected = !isDisabled && formData.Date_Fete === dateStr;
                                                             const isQuick = dayNum === 24 || dayNum === 25 || dayNum === 31;
 
                                                             if (!isFestive) {
@@ -4427,10 +4464,14 @@ function ContactForm() {
                                                                 <button
                                                                     key={dayNum}
                                                                     type="button"
-                                                                    disabled={isLocked}
+                                                                    disabled={isDisabled}
                                                                     onClick={() => handleSelectFestiveDate(dateStr)}
+                                                                    title={isClosed ? "Complet — Noël (24 au 29 décembre)" : undefined}
+                                                                    aria-label={isClosed ? `${dayNum} décembre — Complet` : undefined}
                                                                     className={`h-10 sm:h-12 flex flex-col items-center justify-center rounded-xl text-xs transition-all relative group ${
-                                                                        isLocked
+                                                                        isClosed
+                                                                            ? 'bg-red-50 text-red-700 border border-red-300 cursor-not-allowed font-semibold'
+                                                                            : isLocked
                                                                             ? 'bg-neutral-100 text-neutral-400 opacity-40 cursor-not-allowed border border-neutral-200'
                                                                             : isSelected
                                                                             ? 'bg-black text-[#D4AF37] border-2 border-[#D4AF37] shadow-md ring-2 ring-[#D4AF37]/30 font-bold scale-105 z-10'
@@ -4438,11 +4479,14 @@ function ContactForm() {
                                                                     }`}
                                                                 >
                                                                     <span className="text-xs sm:text-sm">{dayNum}</span>
-                                                                    {isQuick && !isSelected && !isLocked && (
+                                                                    {isQuick && !isSelected && !isDisabled && (
                                                                         <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37] absolute bottom-1"></span>
                                                                     )}
                                                                     {isSelected && (
                                                                         <span className="text-[9px] font-bold text-[#D4AF37] leading-none">✓</span>
+                                                                    )}
+                                                                    {isClosed && (
+                                                                        <span className="text-[8px] text-red-700 font-bold leading-none">Complet</span>
                                                                     )}
                                                                     {isLocked && (
                                                                         <span className="text-[8px] text-red-500 font-semibold leading-none">J-4</span>
@@ -4519,6 +4563,10 @@ function ContactForm() {
                                                     <span className="flex items-center gap-1">
                                                         <span className="w-2 h-2 rounded-full bg-[#D4AF37] inline-block"></span>
                                                         <span>Réveillons</span>
+                                                    </span>
+                                                    <span className="flex items-center gap-1.5">
+                                                        <span className="w-2.5 h-2.5 rounded bg-red-50 border border-red-300 inline-block shrink-0"></span>
+                                                        <span className="text-red-700 font-medium">Complet (24 au 29 déc.)</span>
                                                     </span>
                                                     <span className="flex items-center gap-1.5">
                                                         <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block shrink-0"></span>

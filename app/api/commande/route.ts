@@ -7,7 +7,9 @@ import {
     CARTE_FETES_ITEMS,
     BOOKLET_PAGES,
     FESTIVE_CALENDAR_DAYS,
+    FESTIVE_CLOSED_DATES_ERROR_MESSAGE,
     findFestiveCalendarDay,
+    isFestiveDateClosed,
     isFestiveDateJ4Locked,
     calculateFestiveOrderPricing,
     isFestiveCartItem,
@@ -496,6 +498,16 @@ export async function POST(req: Request) {
                     {
                         success: false,
                         error: 'Date de repas invalide ou hors calendrier officiel des Fêtes (du 20 décembre au 5 janvier).'
+                    },
+                    { status: 400 }
+                );
+            }
+
+            if (isFestiveDateClosed(matchedFestiveDay.dateValue)) {
+                return NextResponse.json(
+                    {
+                        success: false,
+                        error: FESTIVE_CLOSED_DATES_ERROR_MESSAGE
                     },
                     { status: 400 }
                 );

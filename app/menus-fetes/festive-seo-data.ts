@@ -14,21 +14,21 @@ export interface FestiveFaqItem {
 export const FESTIVE_FAQ: FestiveFaqItem[] = [
     {
         id: "menus-proposes",
-        question: "Quels sont les menus et plats proposés pour Noël et le Nouvel An 2026 ?",
+        question: "Quels sont les menus et plats proposés pour le Nouvel An et la Saint-Sylvestre 2026 ?",
         answerText:
-            "Pour Noël et le Réveillon du Nouvel An 2026, la Maison Compère propose 3 formules complètes en 4 services : la Formule Zakouskis (49 € TVAC/pers.), la Formule Réveillon (59 € TVAC/pers.) et la Formule Prestige (69 € TVAC/pers.). Vous pouvez également composer votre repas librement grâce à notre carte à l'unité (Le Livret de Table) : zakouskis froids (4 €/pièce), potages veloutés (4 €/portion), entrées froides et chaudes (foie gras de canard mi-cuit maison, carpaccio de Saint-Jacques, cassolette de ris de veau, raviolis aux girolles de 22 € à 24 €), plats de fête avec garnitures (filet de chevreuil rôti, suprême de pintadeau au miel, pavé de saumon à l'oseille de 30 € à 36 €) et bûchettes individuelles de la pâtisserie La Pavée (8 €/pièce)."
+            "Noël affichant complet, la Maison Compère propose pour le Nouvel An et la Saint-Sylvestre 2026 3 formules complètes en 4 services : la Formule Zakouskis (49 € TVAC/pers.), la Formule Réveillon (59 € TVAC/pers.) et la Formule Prestige (69 € TVAC/pers.). Vous pouvez également composer votre repas librement grâce à notre carte à l'unité (Le Livret de Table) : zakouskis froids (4 €/pièce), potages veloutés (4 €/portion), entrées froides et chaudes (foie gras de canard mi-cuit maison, carpaccio de Saint-Jacques, cassolette de ris de veau, raviolis aux girolles de 22 € à 24 €), plats de fête avec garnitures (filet de chevreuil rôti, suprême de pintadeau au miel, pavé de saumon à l'oseille de 30 € à 36 €) et bûchettes individuelles de la pâtisserie La Pavée (8 €/pièce)."
     },
     {
         id: "date-limite-commande",
         question: "Jusqu'à quelle date peut-on commander les menus de fêtes ?",
         answerText:
-            "Nos menus de fêtes sont disponibles du 20 décembre 2026 au 5 janvier 2027 inclus. Les commandes en ligne sont enregistrées au plus tard 4 jours avant la date de retrait souhaitée (délai J-4), sous réserve des disponibilités de notre atelier. Pour les réveillons des 24 et 31 décembre ainsi que les 25 décembre et 1er janvier, nous vous invitons à réserver le plus tôt possible. Toute commande validée avant le 1er décembre bénéficie d'une remise anticipée de -5 %, applicable à l'acompte de 30 % comme au paiement intégral."
+            "Les commandes pour Noël (24 au 29 décembre 2026 inclus) affichent désormais complet. Nos menus de fêtes restent disponibles pour le Nouvel An et jusqu'au 5 janvier 2027 inclus. Les commandes en ligne sont enregistrées au plus tard 4 jours avant la date de retrait souhaitée (délai J-4), sous réserve des disponibilités de notre atelier. Pour le réveillon du 31 décembre ainsi que le 1er janvier, nous vous invitons à réserver le plus tôt possible. Toute commande validée avant le 1er décembre bénéficie d'une remise anticipée de -5 %, applicable à l'acompte de 30 % comme au paiement intégral."
     },
     {
         id: "retrait-livraison",
         question: "Où et quand retirer sa commande de fêtes ?",
         answerText:
-            "Le retrait des commandes s'effectue directement à notre atelier situé Rue Potay 3, 4470 Saint-Georges-sur-Meuse (accès rapide via l'autoroute E42). Pour chaque date de repas — notamment les 24, 25 et 31 décembre ainsi que le 1er janvier — deux créneaux vous sont proposés : la veille du repas entre 14h00 et 18h00, ou le jour même entre 08h00 et 12h00. Une livraison à domicile en Hesbaye et en province de Liège (Verlaine, Amay, Waremme, Ans, Grâce-Hollogne, Huy, Liège et communes voisines) est également possible sur demande selon nos conditions."
+            "Le retrait des commandes s'effectue directement à notre atelier situé Rue Potay 3, 4470 Saint-Georges-sur-Meuse (accès rapide via l'autoroute E42). Les dates de Noël (24 au 29 décembre) affichent complet. Pour le Nouvel An — notamment le 31 décembre et le 1er janvier — deux créneaux vous sont proposés : la veille du repas entre 14h00 et 18h00, ou le jour même entre 08h00 et 12h00. Une livraison à domicile en Hesbaye et en province de Liège (Verlaine, Amay, Waremme, Ans, Grâce-Hollogne, Huy, Liège et communes voisines) est également possible sur demande selon nos conditions."
     },
     {
         id: "rechauffage-dressage",
@@ -69,8 +69,8 @@ export const menusFetesJsonLd = {
         {
             "@type": "Menu",
             "@id": "https://www.traiteur-compere.be/menus-fetes#menu",
-            "name": "Menus de Fêtes 2026 : Noël & Réveillon du Nouvel An — Traiteur Compère",
-            "description": "Menus 4 services et plats de fêtes préparés maison à la commande dans notre atelier de Saint-Georges-sur-Meuse (Liège) pour Noël et le Nouvel An 2026.",
+            "name": "Menus de Fêtes 2026 : Nouvel An & Saint-Sylvestre — Traiteur Compère",
+            "description": "Noël complet — Menus 4 services et plats de fêtes préparés maison à la commande dans notre atelier de Saint-Georges-sur-Meuse (Liège) pour le Nouvel An et la Saint-Sylvestre 2026.",
             "url": "https://www.traiteur-compere.be/menus-fetes",
             "inLanguage": "fr-BE",
             "hasMenuSection": [
@@ -113,7 +113,7 @@ export const menusFetesJsonLd = {
         {
             "@type": "OfferCatalog",
             "@id": "https://www.traiteur-compere.be/menus-fetes#catalog",
-            "name": "Catalogue Menus de Fêtes 2026 (Noël & Nouvel An) — Traiteur Compère",
+            "name": "Catalogue Menus de Fêtes 2026 (Nouvel An / Saint-Sylvestre) — Traiteur Compère",
             "url": "https://www.traiteur-compere.be/menus-fetes",
             "itemListElement": FORMULES_FETES.map((formule) => ({
                 "@type": "Offer",

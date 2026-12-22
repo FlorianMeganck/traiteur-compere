@@ -521,9 +521,9 @@ export default function StructuredData() {
           {
             "@type": "WebPage",
             "@id": "https://www.traiteur-compere.be/menus-fetes",
-            "name": "Menus de Fêtes 2026 (Noël & Nouvel An) — Traiteur Compère | Liège & Saint-Georges-sur-Meuse",
+            "name": "Menus de Fêtes 2026 (Nouvel An / Saint-Sylvestre) — Traiteur Compère | Liège & Saint-Georges-sur-Meuse",
             "url": "https://www.traiteur-compere.be/menus-fetes",
-            "description": "Menus de Noël & Réveillon 2026 faits maison à Saint-Georges-sur-Meuse. Retrait ou livraison en Hesbaye (Verlaine, Waremme, Amay, Ans, Liège). Commande en ligne."
+            "description": "Noël complet — Menus de Nouvel An & Saint-Sylvestre 2026 faits maison à Saint-Georges-sur-Meuse. Retrait ou livraison en Hesbaye (Verlaine, Waremme, Amay, Ans, Liège). Commande en ligne."
           },
           {
             "@type": "WebPage",

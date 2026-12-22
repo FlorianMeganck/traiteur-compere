@@ -103,12 +103,12 @@ const PORTES_ENTREE = [
     badge: null,
   },
   {
-    tag: "NOËL & NOUVEL AN • PLATS À EMPORTER",
+    tag: "NOUVEL AN • PLATS À EMPORTER",
     title: "Fêtes & Plats Cuisinés",
     image: "/images/Plats-préparés-accueil.jpeg",
     imageAlt: "Menus de fêtes et plats cuisinés maison à emporter — Traiteur Compère",
     bullets: [
-      "Menus de réveillon 4 services (dès 49 €)",
+      "Menus de la Saint-Sylvestre 4 services (dès 49 €)",
       "Zakouskis, foie gras maison, gibiers et bûchettes",
       "Retrait rapide à l'atelier de Saint-Georges",
     ],
@@ -414,7 +414,7 @@ export default function Home() {
               <div className="relative aspect-[4/3] rounded-3xl overflow-hidden shadow-md">
                 <Image
                   src="/images/menus-fetes-2026.jpg"
-                  alt="Zakouskis artisanaux, foie gras maison et menus de réveillon 2026 - Traiteur Compère"
+                  alt="Zakouskis artisanaux, foie gras maison et menus du Nouvel An 2026 - Traiteur Compère"
                   width={850}
                   height={580}
                   className="w-full h-full object-cover"
@@ -426,18 +426,18 @@ export default function Home() {
             <div className="lg:col-span-7 order-1 lg:order-2 space-y-6">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#996515]">
                 <Sparkles size={14} className="text-[#D4AF37]" />
-                <span>Saison Festive • Noël &amp; Nouvel An 2026</span>
+                <span>Noël complet • Focus Nouvel An 2026</span>
               </div>
 
               <h2
                 id="fetes-2026-heading"
                 className="text-3xl sm:text-4xl font-serif text-[#111111] leading-tight"
               >
-                Menus de Fêtes 2026 : Vos Réveillons Prêts à Déguster.
+                Menus de Fêtes 2026 : Votre Nouvel An Prêt à Déguster.
               </h2>
 
               <p className="text-sm sm:text-base text-neutral-600 font-light leading-relaxed max-w-2xl border-l-2 border-[#D4AF37] pl-4">
-                3 formules de réveillon 4 services (49 €, 59 €, 69 €) et une
+                Noël affiche complet. Pour le Nouvel An, découvrez nos 3 formules 4 services (49 €, 59 €, 69 €) et une
                 carte libre : zakouskis froids artisanaux, foie gras de canard
                 mi-cuit maison, gibiers nobles et bûchettes de chez La Pavée.
               </p>

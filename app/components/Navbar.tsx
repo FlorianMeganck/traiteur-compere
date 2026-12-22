@@ -171,7 +171,7 @@ export default function Navbar() {
                 >
                     <span className="text-[#D4AF37] text-xs sm:text-sm" aria-hidden="true">✨</span>
                     <span>
-                        <strong className="font-semibold text-white">Menus de Fêtes 2026</strong> : Les réservations de réveillon sont ouvertes —{" "}
+                        <strong className="font-semibold text-white">Menus de Fêtes 2026</strong> : Noël complet — Les réservations pour le Nouvel An sont ouvertes —{" "}
                         <span className="underline decoration-[#D4AF37]/70 text-[#D4AF37] group-hover:text-white font-medium transition-colors">
                             Découvrez nos menus
                         </span>
