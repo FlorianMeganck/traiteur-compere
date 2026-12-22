@@ -4323,9 +4323,12 @@ function ContactForm() {
                                         </div>
                                     )}
 
-                                    <div role="note" className="bg-red-50 text-red-700 text-xs md:text-sm p-3.5 rounded-xl border border-red-300 flex items-center gap-2">
-                                        <span className="font-bold">24 au 29 décembre : Complet.</span>
-                                        <span>Merci de choisir une date disponible pour le Nouvel An.</span>
+                                    <div role="note" className="bg-neutral-50 text-neutral-600 text-xs md:text-sm p-3.5 rounded-xl border border-neutral-200 flex items-center gap-2.5">
+                                        <span className="w-2 h-2 rounded-full bg-red-500/80 shrink-0" aria-hidden="true"></span>
+                                        <span>
+                                            <span className="font-semibold text-neutral-900">24 au 29 décembre : Complet.</span>{" "}
+                                            Merci de choisir une date disponible pour le Nouvel An.
+                                        </span>
                                     </div>
 
                                     {/* 1.1 Les 4 boutons d'accès rapide */}
@@ -4348,7 +4351,7 @@ function ContactForm() {
                                                         onClick={() => handleSelectFestiveDate(day.dateValue)}
                                                         className={`p-4 rounded-2xl border text-center transition-all relative flex flex-col items-center justify-center gap-1 ${
                                                             isClosed
-                                                                ? "border-red-300 bg-red-50 text-red-700 cursor-not-allowed"
+                                                                ? "border-neutral-200 bg-neutral-50/80 text-neutral-400 cursor-not-allowed"
                                                                 : isLocked
                                                                 ? "border-neutral-200 bg-neutral-100 text-neutral-400 opacity-50 cursor-not-allowed"
                                                                 : isSelected
@@ -4359,7 +4362,7 @@ function ContactForm() {
                                                         <span className="text-base font-bold font-serif">
                                                             {day.quickButtonLabel}
                                                         </span>
-                                                        <span className={`text-[11px] font-semibold ${isClosed ? "text-red-600" : "text-[#927116]"}`}>
+                                                        <span className={`text-[11px] font-semibold ${isClosed ? "text-neutral-400" : "text-[#927116]"}`}>
                                                             {day.dayFormatted.split(' ')[0]}
                                                         </span>
                                                         {isSelected && (
@@ -4368,7 +4371,7 @@ function ContactForm() {
                                                             </span>
                                                         )}
                                                         {isClosed && (
-                                                            <span className="text-[10px] text-red-700 font-bold uppercase tracking-wide">Complet</span>
+                                                            <span className="inline-flex items-center gap-1 text-[10px] text-red-600/80 font-medium uppercase tracking-wide"><span className="w-1.5 h-1.5 rounded-full bg-red-400" aria-hidden="true"></span>Complet</span>
                                                         )}
                                                         {isLocked && (
                                                             <span className="text-[9px] text-red-500 font-medium">Délai J-4 expiré</span>
@@ -4470,7 +4473,7 @@ function ContactForm() {
                                                                     aria-label={isClosed ? `${dayNum} décembre — Complet` : undefined}
                                                                     className={`h-10 sm:h-12 flex flex-col items-center justify-center rounded-xl text-xs transition-all relative group ${
                                                                         isClosed
-                                                                            ? 'bg-red-50 text-red-700 border border-red-300 cursor-not-allowed font-semibold'
+                                                                            ? 'bg-neutral-50/80 text-neutral-400 border border-neutral-200 cursor-not-allowed font-normal'
                                                                             : isLocked
                                                                             ? 'bg-neutral-100 text-neutral-400 opacity-40 cursor-not-allowed border border-neutral-200'
                                                                             : isSelected
@@ -4486,7 +4489,7 @@ function ContactForm() {
                                                                         <span className="text-[9px] font-bold text-[#D4AF37] leading-none">✓</span>
                                                                     )}
                                                                     {isClosed && (
-                                                                        <span className="text-[8px] text-red-700 font-bold leading-none">Complet</span>
+                                                                        <span className="text-[8px] text-red-600/80 font-medium leading-none">Complet</span>
                                                                     )}
                                                                     {isLocked && (
                                                                         <span className="text-[8px] text-red-500 font-semibold leading-none">J-4</span>
@@ -4565,8 +4568,8 @@ function ContactForm() {
                                                         <span>Réveillons</span>
                                                     </span>
                                                     <span className="flex items-center gap-1.5">
-                                                        <span className="w-2.5 h-2.5 rounded bg-red-50 border border-red-300 inline-block shrink-0"></span>
-                                                        <span className="text-red-700 font-medium">Complet (24 au 29 déc.)</span>
+                                                        <span className="w-2.5 h-2.5 rounded bg-neutral-50 border border-neutral-300 inline-flex items-center justify-center shrink-0"><span className="w-1 h-1 rounded-full bg-red-500/80"></span></span>
+                                                        <span className="text-neutral-600">Complet (24 au 29 déc.)</span>
                                                     </span>
                                                     <span className="flex items-center gap-1.5">
                                                         <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block shrink-0"></span>
